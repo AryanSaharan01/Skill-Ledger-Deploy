@@ -4,11 +4,15 @@ import { TrendingUp, TrendingDown, Info, Zap, Clock, Target, Calendar, Repeat, B
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, AreaChart, Area } from 'recharts'
 
 const ScoreBreakdown = ({ skill, data, sessions }) => {
+  // Ensure sessions is an array
+  const safeSessions = Array.isArray(sessions) ? sessions : []
+
   if (!data) {
     return (
       <div className="bg-white rounded-xl p-6 shadow-lg border border-gray-100">
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+        <div className="flex flex-col items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mb-4"></div>
+          <p className="text-gray-500">Loading score breakdown...</p>
         </div>
       </div>
     )
@@ -16,24 +20,28 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
 
   // Calculate insights
   const insights = useMemo(() => {
-    if (!sessions || sessions.length === 0) return null
+    if (!safeSessions || safeSessions.length === 0) return null
 
     const now = new Date()
     const lastWeek = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
     const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000)
 
-    const lastWeekSessions = sessions.filter(s => new Date(s.clientTs) >= lastWeek)
-    const prevWeekSessions = sessions.filter(s => 
-      new Date(s.clientTs) >= twoWeeksAgo && new Date(s.clientTs) < lastWeek
+    // Support both camelCase and snake_case property names
+    const getTimestamp = (s) => s.clientTs || s.client_ts
+    const getDuration = (s) => s.durationSeconds || s.duration_seconds || 0
+
+    const lastWeekSessions = safeSessions.filter(s => new Date(getTimestamp(s)) >= lastWeek)
+    const prevWeekSessions = safeSessions.filter(s => 
+      new Date(getTimestamp(s)) >= twoWeeksAgo && new Date(getTimestamp(s)) < lastWeek
     )
 
-    const lastWeekTime = lastWeekSessions.reduce((sum, s) => sum + s.durationSeconds, 0)
-    const prevWeekTime = prevWeekSessions.reduce((sum, s) => sum + s.durationSeconds, 0)
+    const lastWeekTime = lastWeekSessions.reduce((sum, s) => sum + getDuration(s), 0)
+    const prevWeekTime = prevWeekSessions.reduce((sum, s) => sum + getDuration(s), 0)
 
     // Topic revisits
     const topicCounts = {}
-    sessions.forEach(s => {
-      const topic = s.topic.toLowerCase()
+    safeSessions.forEach(s => {
+      const topic = (s.topic || '').toLowerCase()
       topicCounts[topic] = (topicCounts[topic] || 0) + 1
     })
     const revisitedTopics = Object.entries(topicCounts).filter(([_, count]) => count > 1)
@@ -43,14 +51,14 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
     for (let i = 3; i >= 0; i--) {
       const weekStart = new Date(now.getTime() - (i + 1) * 7 * 24 * 60 * 60 * 1000)
       const weekEnd = new Date(now.getTime() - i * 7 * 24 * 60 * 60 * 1000)
-      const weekSessions = sessions.filter(s => {
-        const date = new Date(s.clientTs)
+      const weekSessions = safeSessions.filter(s => {
+        const date = new Date(getTimestamp(s))
         return date >= weekStart && date < weekEnd
       })
       weeklyActivity.push({
         week: `W${4-i}`,
         sessions: weekSessions.length,
-        hours: weekSessions.reduce((sum, s) => sum + s.durationSeconds, 0) / 3600
+        hours: weekSessions.reduce((sum, s) => sum + getDuration(s), 0) / 3600
       })
     }
 
@@ -65,26 +73,31 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
       velocityChange,
       revisitedTopics,
       weeklyActivity,
-      totalSessions: sessions.length,
-      avgSessionLength: sessions.reduce((sum, s) => sum + s.durationSeconds, 0) / sessions.length / 60
+      totalSessions: safeSessions.length,
+      avgSessionLength: safeSessions.length > 0 
+        ? safeSessions.reduce((sum, s) => sum + getDuration(s), 0) / safeSessions.length / 60 
+        : 0
     }
-  }, [sessions])
+  }, [safeSessions])
 
   const chartData = Object.entries(data).map(([key, value]) => ({
     name: key.replace(/([A-Z])/g, ' $1').trim(),
-    score: value.score,
-    weight: value.weight,
-    weightedScore: (value.score * value.weight) / 100
+    score: value.score || 0,
+    weight: value.weight || 0,
+    weightedScore: ((value.score || 0) * (value.weight || 0)) / 100
   }))
 
   // Radar chart data
   const radarData = Object.entries(data).map(([key, value]) => ({
     metric: key.replace(/([A-Z])/g, ' $1').trim().substring(0, 10),
-    value: value.score
+    value: value.score || 0
   }))
 
   const colors = ['#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#ec4899']
   const totalWeightedScore = chartData.reduce((sum, item) => sum + item.weightedScore, 0)
+
+  // Get consistency score safely
+  const consistencyScore = data?.consistency?.score || skill?.consistencyScore || skill?.consistency_score || 0
 
   return (
     <div className="space-y-6">
@@ -152,11 +165,11 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
                 <Target className="w-5 h-5 text-green-600" />
               </div>
               <div className="text-2xl font-bold text-gray-900 mb-1">
-                {Math.round(skill.consistencyScore)}%
+                {Math.round(consistencyScore)}%
               </div>
               <div className="text-xs text-gray-600 mb-2">Consistency Score</div>
               <div className="text-xs text-gray-500">
-                {insights.weeklyActivity[insights.weeklyActivity.length - 1].sessions} sessions this week
+                {insights.weeklyActivity[insights.weeklyActivity.length - 1]?.sessions || 0} sessions this week
               </div>
             </motion.div>
 

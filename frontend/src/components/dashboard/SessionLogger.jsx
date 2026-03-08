@@ -1,8 +1,9 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Clock, FileText, Loader, Calendar, Target, Paperclip, Github, Upload, Folder, ChevronRight, ChevronDown, File, Image, Trash2 } from 'lucide-react'
+import { X, Clock, FileText, Loader, Calendar, Target, Paperclip, Github, Upload, Folder, ChevronRight, ChevronDown, File, Image, Trash2, AlertCircle } from 'lucide-react'
+import { getGitHubTree } from '../../services/api'
 
-const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, connectedRepos = [] }) => {
+const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConnected = false, availableRepos = [] }) => {
   const [formData, setFormData] = useState({
     skillId: selectedSkillId || (skills && skills.length > 0 ? skills[0].id : null),
     topic: '',
@@ -18,6 +19,10 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, connectedRe
   const [expandedFolders, setExpandedFolders] = useState({})
   const [selectedGitHubFiles, setSelectedGitHubFiles] = useState([])
   const [uploadedFiles, setUploadedFiles] = useState([])
+  const [repoTree, setRepoTree] = useState([])
+  const [treeLoading, setTreeLoading] = useState(false)
+  const [treeError, setTreeError] = useState('')
+  const [selectedRepoForTree, setSelectedRepoForTree] = useState(null)
   const fileInputRef = useRef(null)
 
   const difficultyLevels = [
@@ -30,44 +35,67 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, connectedRe
   // Get the selected skill and check if it's a coding skill with linked repo
   const selectedSkill = skills?.find(s => s.id === formData.skillId)
   const isCodingSkill = selectedSkill?.category === 'coding'
-  // Support both snake_case (backend) and camelCase (legacy demo data)
-  const linkedRepo = selectedSkill?.linkedRepo ||
-    (selectedSkill?.linked_repo_name ? { name: selectedSkill.linked_repo_name, id: selectedSkill.linked_repo_id } : null) ||
-    (isCodingSkill && connectedRepos.length > 0 ? connectedRepos[0] : null)
 
-  // Mock file structure for repos
-  const mockRepoFiles = {
-    'src': [
-      { name: 'components', type: 'dir', path: 'src/components' },
-      { name: 'pages', type: 'dir', path: 'src/pages' },
-      { name: 'utils', type: 'dir', path: 'src/utils' },
-      { name: 'App.jsx', type: 'file', path: 'src/App.jsx' },
-      { name: 'index.js', type: 'file', path: 'src/index.js' },
-      { name: 'styles.css', type: 'file', path: 'src/styles.css' },
-    ],
-    'src/components': [
-      { name: 'Header.jsx', type: 'file', path: 'src/components/Header.jsx' },
-      { name: 'Footer.jsx', type: 'file', path: 'src/components/Footer.jsx' },
-      { name: 'Sidebar.jsx', type: 'file', path: 'src/components/Sidebar.jsx' },
-      { name: 'Card.jsx', type: 'file', path: 'src/components/Card.jsx' },
-    ],
-    'src/pages': [
-      { name: 'Home.jsx', type: 'file', path: 'src/pages/Home.jsx' },
-      { name: 'Dashboard.jsx', type: 'file', path: 'src/pages/Dashboard.jsx' },
-      { name: 'Profile.jsx', type: 'file', path: 'src/pages/Profile.jsx' },
-    ],
-    'src/utils': [
-      { name: 'helpers.js', type: 'file', path: 'src/utils/helpers.js' },
-      { name: 'api.js', type: 'file', path: 'src/utils/api.js' },
-    ],
-    'root': [
-      { name: 'src', type: 'dir', path: 'src' },
-      { name: 'public', type: 'dir', path: 'public' },
-      { name: 'package.json', type: 'file', path: 'package.json' },
-      { name: 'README.md', type: 'file', path: 'README.md' },
-      { name: 'vite.config.js', type: 'file', path: 'vite.config.js' },
-    ]
+  // Build a linkedRepo object from the skill's stored data.
+  // linked_repo_id is stored as full_name ("owner/repo") — fall back to matching availableRepos by name.
+  const linkedRepo = (() => {
+    if (!selectedSkill) return null
+    const storedId = selectedSkill.linked_repo_id
+    if (!storedId) return null
+    // Preferred: full_name format "owner/repo" contains a slash
+    if (storedId.includes('/')) {
+      return {
+        full_name: storedId,
+        name: selectedSkill.linked_repo_name || storedId.split('/')[1],
+        id: storedId,
+      }
+    }
+    // Legacy: numeric ID — try to find match in availableRepos
+    const match = availableRepos.find(r => String(r.id) === String(storedId) || r.name === selectedSkill.linked_repo_name)
+    if (match) return match
+    // Fallback: use repo name alone (won't be able to split owner)
+    return selectedSkill.linked_repo_name
+      ? { full_name: null, name: selectedSkill.linked_repo_name, id: storedId }
+      : null
+  })()
+
+  // When a repo is selected for file browsing, load its tree
+  const loadRepoTree = async (repo) => {
+    if (!repo?.full_name) {
+      setTreeError('Cannot load repo: missing full repository name (owner/repo). Try relinking the repo to this skill.')
+      return
+    }
+    const [owner, repoName] = repo.full_name.split('/')
+    if (!owner || !repoName) {
+      setTreeError('Invalid repository name format. Please re-link the repository.')
+      return
+    }
+    setTreeLoading(true)
+    setTreeError('')
+    setRepoTree([])
+    setExpandedFolders({})
+    try {
+      const data = await getGitHubTree(owner, repoName)
+      setRepoTree(data.tree || [])
+    } catch (err) {
+      setTreeError('Failed to load file tree. Please try again.')
+    } finally {
+      setTreeLoading(false)
+    }
   }
+
+  // Auto-load tree for coding skills with GitHub connected
+  useEffect(() => {
+    if (!isCodingSkill || !githubConnected) return
+    const repo = linkedRepo || (availableRepos.length > 0 ? availableRepos[0] : null)
+    if (!repo) return
+    const targetId = repo.full_name || repo.id
+    if (!selectedRepoForTree || (selectedRepoForTree.full_name || selectedRepoForTree.id) !== targetId) {
+      setSelectedRepoForTree(repo)
+      loadRepoTree(repo)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.skillId, isCodingSkill, githubConnected, linkedRepo?.full_name, availableRepos.length])
 
   const toggleFolder = (path) => {
     setExpandedFolders(prev => ({
@@ -79,11 +107,8 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, connectedRe
   const toggleGitHubFileSelection = (file) => {
     setSelectedGitHubFiles(prev => {
       const isSelected = prev.some(f => f.path === file.path)
-      if (isSelected) {
-        return prev.filter(f => f.path !== file.path)
-      } else {
-        return [...prev, { ...file, type: 'github', repoName: linkedRepo?.name }]
-      }
+      if (isSelected) return prev.filter(f => f.path !== file.path)
+      return [...prev, { ...file, type: 'github', repoName: selectedRepoForTree?.full_name || selectedRepoForTree?.name }]
     })
   }
 
@@ -356,22 +381,61 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, connectedRe
                 <Paperclip className="w-4 h-4 inline mr-1" />
                 Proof of Work (Optional)
               </label>
-              
-              {/* For Coding Skills with Linked Repo - Show GitHub File Browser */}
-              {isCodingSkill && linkedRepo ? (
+
+              {/* Coding skill + GitHub connected: show repo file browser */}
+              {isCodingSkill && githubConnected ? (
                 <div className="space-y-4">
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                    <div className="flex items-center space-x-2 mb-3">
-                      <Github className="w-5 h-5 text-gray-700" />
-                      <span className="font-medium text-gray-900">{linkedRepo.name}</span>
-                      <span className="text-xs text-gray-500">• Select files as proof</span>
+                  {/* Repo selector (if skill has no linked repo, let user pick from available repos) */}
+                  {!linkedRepo && availableRepos.length > 0 && (
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">Select repository to browse:</label>
+                      <select
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none"
+                        value={selectedRepoForTree?.full_name || ''}
+                        onChange={(e) => {
+                          const repo = availableRepos.find(r => r.full_name === e.target.value)
+                          if (repo) { setSelectedRepoForTree(repo); loadRepoTree(repo) }
+                        }}
+                      >
+                        <option value="">-- Choose a repo --</option>
+                        {availableRepos.map(r => (
+                          <option key={r.id} value={r.full_name}>{r.full_name}</option>
+                        ))}
+                      </select>
                     </div>
-                    
-                    {/* File Tree */}
-                    <div className="max-h-48 overflow-y-auto border border-gray-200 rounded-lg bg-white">
-                      {renderFileTree(mockRepoFiles['root'], '')}
+                  )}
+
+                  {selectedRepoForTree && (
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center space-x-2 mb-3">
+                        <Github className="w-5 h-5 text-gray-700" />
+                        <span className="font-medium text-gray-900">{selectedRepoForTree.name || selectedRepoForTree.full_name}</span>
+                        <span className="text-xs text-gray-500">• Select files as proof</span>
+                      </div>
+
+                      {treeLoading ? (
+                        <div className="flex items-center justify-center py-6">
+                          <Loader className="w-5 h-5 animate-spin text-gray-400 mr-2" />
+                          <span className="text-sm text-gray-500">Loading files...</span>
+                        </div>
+                      ) : treeError ? (
+                        <div className="flex items-center space-x-2 text-red-600 text-sm py-2">
+                          <AlertCircle className="w-4 h-4" />
+                          <span>{treeError}</span>
+                        </div>
+                      ) : (
+                        <div className="max-h-48 overflow-y-auto border border-gray-200 rounded-lg bg-white">
+                          {renderFileTree(repoTree)}
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  )}
+
+                  {!selectedRepoForTree && !linkedRepo && availableRepos.length === 0 && (
+                    <p className="text-sm text-gray-500 text-center py-4">
+                      No repositories selected. Open <strong>GitHub Integration</strong> from the sidebar to select repositories.
+                    </p>
+                  )}
 
                   {/* Selected GitHub Files */}
                   {selectedGitHubFiles.length > 0 && (
@@ -380,15 +444,11 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, connectedRe
                       <div className="space-y-1">
                         {selectedGitHubFiles.map((file, index) => (
                           <div key={index} className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
-                            <div className="flex items-center space-x-2">
-                              <Github className="w-4 h-4 text-blue-600" />
-                              <span className="text-sm text-gray-800">{file.path}</span>
+                            <div className="flex items-center space-x-2 min-w-0">
+                              <Github className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                              <span className="text-sm text-gray-800 truncate">{file.path}</span>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => removeGitHubFile(file.path)}
-                              className="text-gray-400 hover:text-red-500"
-                            >
+                            <button type="button" onClick={() => removeGitHubFile(file.path)} className="text-gray-400 hover:text-red-500 flex-shrink-0 ml-2">
                               <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
@@ -398,7 +458,7 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, connectedRe
                   )}
                 </div>
               ) : (
-                /* For Non-Coding Skills or Coding Skills without Linked Repo - Show File Upload */
+                /* Non-coding skill or GitHub not connected: file upload */
                 <div className="space-y-4">
                   <input
                     type="file"
@@ -408,19 +468,15 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, connectedRe
                     accept=".pdf,.png,.jpg,.jpeg,.gif,.doc,.docx,.txt,.md"
                     className="hidden"
                   />
-                  
+
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     className="w-full border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary-500 hover:bg-primary-50 transition-all"
                   >
                     <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                    <p className="text-sm text-gray-600">
-                      Click to upload files
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      PDF, Images, Documents (max 10MB each)
-                    </p>
+                    <p className="text-sm text-gray-600">Click to upload files</p>
+                    <p className="text-xs text-gray-500 mt-1">PDF, Images, Documents (max 10MB each)</p>
                   </button>
 
                   {/* Uploaded Files */}
@@ -454,9 +510,9 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, connectedRe
                     </div>
                   )}
 
-                  {isCodingSkill && !linkedRepo && (
+                  {isCodingSkill && !githubConnected && (
                     <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                      💡 Tip: Link a GitHub repository to this skill to select code files as proof of work
+                      💡 Tip: Connect GitHub from the sidebar to select code files as proof of work
                     </p>
                   )}
                 </div>
@@ -471,22 +527,12 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, connectedRe
                 className="flex-1 btn-primary flex items-center justify-center space-x-2"
               >
                 {loading ? (
-                  <>
-                    <Loader className="w-5 h-5 animate-spin" />
-                    <span>Logging Session...</span>
-                  </>
+                  <><Loader className="w-5 h-5 animate-spin" /><span>Logging Session...</span></>
                 ) : (
-                  <>
-                    <Clock className="w-5 h-5" />
-                    <span>Log Session</span>
-                  </>
+                  <><Clock className="w-5 h-5" /><span>Log Session</span></>
                 )}
               </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="btn-secondary px-8"
-              >
+              <button type="button" onClick={onClose} className="btn-secondary px-8">
                 Cancel
               </button>
             </div>
@@ -496,57 +542,76 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, connectedRe
     </AnimatePresence>
   )
 
-  // Helper function to render file tree
-  function renderFileTree(items, parentPath) {
-    return (
-      <div className="text-sm">
-        {items.map((item) => (
-          <div key={item.path}>
-            {item.type === 'dir' ? (
-              <div>
-                <button
-                  type="button"
-                  onClick={() => toggleFolder(item.path)}
-                  className="w-full flex items-center space-x-2 px-3 py-1.5 hover:bg-gray-50 text-left"
-                >
-                  {expandedFolders[item.path] ? (
-                    <ChevronDown className="w-4 h-4 text-gray-400" />
-                  ) : (
-                    <ChevronRight className="w-4 h-4 text-gray-400" />
-                  )}
-                  <Folder className="w-4 h-4 text-yellow-500" />
-                  <span className="text-gray-700">{item.name}</span>
-                </button>
-                {expandedFolders[item.path] && mockRepoFiles[item.path] && (
-                  <div className="ml-4">
-                    {renderFileTree(mockRepoFiles[item.path], item.path)}
-                  </div>
-                )}
+  // Render a flat list from GitHub as an indented tree using path depth
+  function renderFileTree(items) {
+    if (!items || items.length === 0) return <p className="text-xs text-gray-400 p-3">No files found.</p>
+
+    // Build nested structure from flat array
+    const buildNested = (flatItems) => {
+      const root = []
+      const map = {}
+      flatItems.forEach(item => {
+        map[item.path] = { ...item, children: [] }
+      })
+      flatItems.forEach(item => {
+        const parts = item.path.split('/')
+        if (parts.length === 1) {
+          root.push(map[item.path])
+        } else {
+          const parentPath = parts.slice(0, -1).join('/')
+          if (map[parentPath]) map[parentPath].children.push(map[item.path])
+        }
+      })
+      return root
+    }
+
+    const nested = buildNested(items)
+
+    const renderNode = (node) => (
+      <div key={node.path}>
+        {node.type === 'dir' ? (
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleFolder(node.path)}
+              className="w-full flex items-center space-x-2 px-3 py-1.5 hover:bg-gray-50 text-left"
+            >
+              {expandedFolders[node.path] ? (
+                <ChevronDown className="w-4 h-4 text-gray-400" />
+              ) : (
+                <ChevronRight className="w-4 h-4 text-gray-400" />
+              )}
+              <Folder className="w-4 h-4 text-yellow-500" />
+              <span className="text-gray-700 text-sm">{node.name}</span>
+            </button>
+            {expandedFolders[node.path] && node.children?.length > 0 && (
+              <div className="ml-4">
+                {node.children.map(child => renderNode(child))}
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => toggleGitHubFileSelection(item)}
-                className={`w-full flex items-center space-x-2 px-3 py-1.5 hover:bg-gray-50 text-left ${
-                  selectedGitHubFiles.some(f => f.path === item.path) ? 'bg-blue-50' : ''
-                }`}
-              >
-                <span className="w-4" />
-                <File className={`w-4 h-4 ${
-                  selectedGitHubFiles.some(f => f.path === item.path) ? 'text-blue-600' : 'text-gray-400'
-                }`} />
-                <span className={`${
-                  selectedGitHubFiles.some(f => f.path === item.path) ? 'text-blue-700 font-medium' : 'text-gray-700'
-                }`}>{item.name}</span>
-                {selectedGitHubFiles.some(f => f.path === item.path) && (
-                  <span className="ml-auto text-blue-600 text-xs">✓</span>
-                )}
-              </button>
             )}
           </div>
-        ))}
+        ) : (
+          <button
+            type="button"
+            onClick={() => toggleGitHubFileSelection(node)}
+            className={`w-full flex items-center space-x-2 px-3 py-1.5 hover:bg-gray-50 text-left ${
+              selectedGitHubFiles.some(f => f.path === node.path) ? 'bg-blue-50' : ''
+            }`}
+          >
+            <span className="w-4" />
+            <File className={`w-4 h-4 ${selectedGitHubFiles.some(f => f.path === node.path) ? 'text-blue-600' : 'text-gray-400'}`} />
+            <span className={`text-sm ${selectedGitHubFiles.some(f => f.path === node.path) ? 'text-blue-700 font-medium' : 'text-gray-700'}`}>
+              {node.name}
+            </span>
+            {selectedGitHubFiles.some(f => f.path === node.path) && (
+              <span className="ml-auto text-blue-600 text-xs">✓</span>
+            )}
+          </button>
+        )}
       </div>
     )
+
+    return <div className="text-sm">{nested.map(node => renderNode(node))}</div>
   }
 }
 

@@ -44,17 +44,38 @@ router.get('/heatmap', authenticate, async (req, res, next) => {
 router.get('/score/:skillId', authenticate, async (req, res, next) => {
   try {
     const { rows: sessions } = await query(
-      `SELECT * FROM sessions WHERE skill_id = $1 AND user_id = $2 ORDER BY client_ts ASC`,
+      `SELECT s.*, 
+         array_agg(
+           json_build_object('type', p.type, 'name', p.name, 'path', p.path, 'repo_name', p.repo_name)
+         ) FILTER (WHERE p.id IS NOT NULL) AS proof_of_work
+       FROM sessions s
+       LEFT JOIN proof_of_work p ON p.session_id = s.id
+       WHERE s.skill_id = $1 AND s.user_id = $2
+       GROUP BY s.id
+       ORDER BY s.client_ts ASC`,
       [req.params.skillId, req.user.id]
     );
     const { rows: skillRows } = await query(
       `SELECT * FROM skills WHERE id = $1 AND user_id = $2`,
       [req.params.skillId, req.user.id]
     );
-    if (!skillRows[0]) return success(res, { score: null });
+    if (!skillRows[0]) return success(res, { breakdown: null });
 
-    const scoreBreakdown = xpService.getScoreBreakdown(sessions, skillRows[0]);
-    success(res, { score: scoreBreakdown });
+    const scoreData = xpService.getScoreBreakdown(sessions, skillRows[0]);
+    
+    // Transform to the format the frontend expects
+    const breakdown = {};
+    if (scoreData.components) {
+      Object.entries(scoreData.components).forEach(([key, val]) => {
+        breakdown[key] = {
+          score: Math.round((val.score / val.max) * 100), // Convert to 0-100 scale
+          weight: val.max,
+          description: val.description
+        };
+      });
+    }
+    
+    success(res, { breakdown, overall: scoreData.overall, history: scoreData.history });
   } catch (err) { next(err); }
 });
 

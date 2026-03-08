@@ -4,7 +4,7 @@ import {
   Shield, Plus, LogOut, TrendingUp, Clock, 
   Calendar, Share2, BarChart3, FileText, Eye, Github, ChevronRight, Paperclip, Lock
 } from 'lucide-react'
-import { getSkills, getSessions, createSession, getScoreBreakdown, getActivityHeatmap, addSkill } from '../services/api'
+import { getSkills, getSessions, createSession, getScoreBreakdown, getActivityHeatmap, addSkill, deleteSkill, getGitHubStatus, disconnectGitHub } from '../services/api'
 import { formatDuration, formatDate, getScoreLabel, getPhaseColor } from '../utils/helpers'
 
 // Import subcomponents
@@ -44,11 +44,10 @@ const Dashboard = ({ user, onLogout }) => {
   const [heatmapData, setHeatmapData] = useState([])
   const [scoreData, setScoreData] = useState(null)
   
-  // GitHub connected repos (multiple)
-  const [connectedRepos, setConnectedRepos] = useState(() => {
-    const saved = localStorage.getItem('skillLedgerGitHubRepos')
-    return saved ? JSON.parse(saved) : []
-  })
+  // GitHub state
+  const [githubConnected, setGithubConnected] = useState(false)
+  const [githubLogin, setGithubLogin] = useState(null)
+  const [availableRepos, setAvailableRepos] = useState([])
 
   // Save to sessionStorage whenever skills or sessions change
   useEffect(() => {
@@ -65,12 +64,23 @@ const Dashboard = ({ user, onLogout }) => {
 
   useEffect(() => {
     loadInitialData()
+    loadGitHubStatus()
+  }, [])
+
+  // Check for ?github=connected after OAuth redirect
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('github') === 'connected') {
+      window.history.replaceState({}, '', '/dashboard')
+      loadGitHubStatus()
+    }
   }, [])
 
   useEffect(() => {
     if (selectedSkill) {
       loadSessions(selectedSkill.id)
       if (activeView === 'score') {
+        setScoreData(null) // Reset to show loading state
         loadScoreBreakdown(selectedSkill.id)
       }
     }
@@ -154,12 +164,37 @@ const Dashboard = ({ user, onLogout }) => {
     setShowAddSkill(false)
   }
 
-  const handleGitHubConnect = (repos) => {
-    setConnectedRepos(repos)
-    if (repos && repos.length > 0) {
-      localStorage.setItem('skillLedgerGitHubRepos', JSON.stringify(repos))
+  const handleDeleteSkill = async (skillId) => {
+    await deleteSkill(skillId) // throws on error — SkillCard handles it
+    const updatedSkills = skills.filter(s => s.id !== skillId)
+    setSkills(updatedSkills)
+    if (isDemo) sessionStorage.setItem('skillLedgerSkills', JSON.stringify(updatedSkills))
+    if (selectedSkill?.id === skillId) {
+      setSelectedSkill(updatedSkills.length > 0 ? updatedSkills[0] : null)
+    }
+  }
+
+  const loadGitHubStatus = async () => {
+    try {
+      const status = await getGitHubStatus()
+      setGithubConnected(status.connected)
+      setGithubLogin(status.connection?.github_login || null)
+      // Use only the repos the user has explicitly selected
+      setAvailableRepos(status.selectedRepos || [])
+    } catch {
+      // silently fail — GitHub is optional
+    }
+  }
+
+  const handleGitHubConnect = (selectedRepos) => {
+    // selectedRepos = null means disconnect happened inside the modal
+    if (selectedRepos === null) {
+      setGithubConnected(false)
+      setGithubLogin(null)
+      setAvailableRepos([])
     } else {
-      localStorage.removeItem('skillLedgerGitHubRepos')
+      // User saved a new selection — update available repos
+      setAvailableRepos(selectedRepos)
     }
   }
 
@@ -268,6 +303,7 @@ const Dashboard = ({ user, onLogout }) => {
                       skill={skill}
                       isSelected={selectedSkill?.id === skill.id}
                       onClick={() => setSelectedSkill(skill)}
+                      onDelete={handleDeleteSkill}
                     />
                   ))}
                 </div>
@@ -295,27 +331,25 @@ const Dashboard = ({ user, onLogout }) => {
             {/* GitHub Integration */}
             <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
               <h3 className="text-sm font-semibold text-gray-700 mb-4">GitHub Integration</h3>
-              {connectedRepos.length > 0 ? (
+              {githubConnected ? (
                 <div className="space-y-3">
                   <div className="text-sm text-green-700 bg-green-50 p-3 rounded-lg">
-                    <div className="flex items-center space-x-2 mb-2">
+                    <div className="flex items-center space-x-2 mb-1">
                       <Github className="w-4 h-4" />
-                      <span className="font-medium">{connectedRepos.length} repos connected</span>
+                      <span className="font-medium">Connected</span>
                     </div>
-                    <div className="text-xs text-green-600 space-y-1">
-                      {connectedRepos.slice(0, 3).map(repo => (
-                        <div key={repo.id} className="truncate">• {repo.name}</div>
-                      ))}
-                      {connectedRepos.length > 3 && (
-                        <div>+{connectedRepos.length - 3} more</div>
-                      )}
+                    {githubLogin && (
+                      <div className="text-xs text-green-600">@{githubLogin}</div>
+                    )}
+                    <div className="text-xs text-green-600 mt-1">
+                      {availableRepos.length} repositories available
                     </div>
                   </div>
                   <button
                     onClick={() => setShowGitHubConnect(true)}
                     className="w-full text-sm py-2 text-gray-600 hover:text-gray-900 transition-colors"
                   >
-                    Manage Repositories
+                    Manage / Disconnect
                   </button>
                 </div>
               ) : (
@@ -387,19 +421,26 @@ const Dashboard = ({ user, onLogout }) => {
                       <h1 className="text-3xl font-bold text-gray-900 mb-2">
                         {selectedSkill.name}
                       </h1>
-                      <div className="flex items-center space-x-4 text-sm text-gray-600">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600">
                         <span className="flex items-center">
                           <Calendar className="w-4 h-4 mr-1" />
-                          Started {formatDate(selectedSkill.createdAt)}
+                          Started {formatDate(selectedSkill.createdAt || selectedSkill.created_at)}
                         </span>
                         <span className="flex items-center">
                           <FileText className="w-4 h-4 mr-1" />
-                          {selectedSkill.totalSessions} sessions
+                          {selectedSkill.totalSessions || selectedSkill.total_sessions || 0} sessions
                         </span>
                         <span className="flex items-center">
                           <Clock className="w-4 h-4 mr-1" />
-                          {selectedSkill.totalHours}h logged
+                          {selectedSkill.totalHours || selectedSkill.total_hours || 0}h logged
                         </span>
+                        {/* Show linked repo */}
+                        {(selectedSkill.linked_repo_name || selectedSkill.linkedRepoName) && (
+                          <span className="flex items-center text-primary-600">
+                            <Github className="w-4 h-4 mr-1" />
+                            {selectedSkill.linked_repo_name || selectedSkill.linkedRepoName}
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -592,7 +633,8 @@ const Dashboard = ({ user, onLogout }) => {
           onSubmit={handleCreateSession}
           skills={skills}
           selectedSkillId={selectedSkill?.id}
-          connectedRepos={connectedRepos}
+          githubConnected={githubConnected}
+          availableRepos={availableRepos}
         />
       )}
 
@@ -602,16 +644,19 @@ const Dashboard = ({ user, onLogout }) => {
           isOpen={showAddSkill}
           onClose={() => setShowAddSkill(false)}
           onAdd={handleAddSkill}
-          connectedRepos={connectedRepos}
+          connectedRepos={availableRepos}
         />
       )}
 
       {/* GitHub Connect Modal */}
       {showGitHubConnect && (
         <GitHubConnect
-          onClose={() => setShowGitHubConnect(false)}
+          onClose={() => { setShowGitHubConnect(false); loadGitHubStatus() }}
           onConnect={handleGitHubConnect}
-          connectedRepos={connectedRepos}
+          githubConnected={githubConnected}
+          githubLogin={githubLogin}
+          initialSelected={availableRepos}
+          skills={skills}
         />
       )}
 

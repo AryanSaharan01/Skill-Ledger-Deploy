@@ -167,12 +167,15 @@ const AddSkillModal = ({ isOpen, onClose, onAdd, connectedRepos = [] }) => {
                           <div className="flex items-center space-x-2">
                             <Github className="w-4 h-4 text-gray-600" />
                             <span className="font-medium text-gray-900">{repo.name}</span>
+                            {repo.private && <span className="text-xs text-amber-600">(private)</span>}
                           </div>
                           {formData.linkedRepo?.id === repo.id && (
                             <CheckCircle className="w-4 h-4 text-primary-600" />
                           )}
                         </div>
-                        <p className="text-xs text-gray-500 mt-1">{repo.language}</p>
+                        {repo.language && (
+                          <p className="text-xs text-gray-500 mt-1">{repo.language}</p>
+                        )}
                       </button>
                     ))}
                   </div>

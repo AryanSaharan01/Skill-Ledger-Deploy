@@ -231,20 +231,34 @@ router.get('/me', authenticate, (req, res) => {
 });
 
 // GET /api/auth/github — start GitHub OAuth
+// Expects ?token=<jwt> so we can identify the user in the callback (browser redirect carries no auth header)
 router.get('/github', (req, res) => {
+  const jwtToken = req.query.token || '';
   const params = new URLSearchParams({
     client_id: process.env.GITHUB_CLIENT_ID,
     redirect_uri: process.env.GITHUB_REDIRECT_URI,
-    scope: 'read:user user:email public_repo',
-    state: req.query.state || 'dtcs',
+    scope: 'read:user user:email repo',
+    state: jwtToken, // carry JWT through OAuth round-trip
   });
   res.redirect(`https://github.com/login/oauth/authorize?${params}`);
 });
 
 // GET /api/auth/github/callback
-router.get('/github/callback', authenticate, async (req, res, next) => {
+// GitHub redirects here; state = our JWT token
+router.get('/github/callback', async (req, res, next) => {
   try {
-    const { code } = req.query;
+    const { code, state: jwtToken } = req.query;
+    if (!code) throw new ValidationError('No code from GitHub');
+    if (!jwtToken) throw new ValidationError('Missing state token');
+
+    // Verify the JWT from state
+    let payload;
+    try {
+      payload = jwt.verify(jwtToken, process.env.JWT_SECRET);
+    } catch {
+      throw new ValidationError('Invalid or expired session token. Please log in again.');
+    }
+
     const axios = require('axios');
 
     const { data: tokenData } = await axios.post(
@@ -258,7 +272,7 @@ router.get('/github/callback', authenticate, async (req, res, next) => {
       { headers: { Accept: 'application/json' } }
     );
 
-    if (!tokenData.access_token) throw new ValidationError('GitHub auth failed');
+    if (!tokenData.access_token) throw new ValidationError('GitHub auth failed — no access token returned');
 
     const { data: ghUser } = await axios.get('https://api.github.com/user', {
       headers: { Authorization: `Bearer ${tokenData.access_token}` },
@@ -269,12 +283,12 @@ router.get('/github/callback', authenticate, async (req, res, next) => {
        VALUES ($1, $2, $3, $4)
        ON CONFLICT (user_id) DO UPDATE SET
          github_login = $3, access_token = $4, updated_at = NOW()`,
-      [req.user.id, String(ghUser.id), ghUser.login, tokenData.access_token]
+      [payload.userId, String(ghUser.id), ghUser.login, tokenData.access_token]
     );
 
     await query(
       'UPDATE users SET github_id = $1, github_login = $2, avatar_url = $3 WHERE id = $4',
-      [String(ghUser.id), ghUser.login, ghUser.avatar_url, req.user.id]
+      [String(ghUser.id), ghUser.login, ghUser.avatar_url, payload.userId]
     );
 
     res.redirect(`${process.env.APP_URL}/dashboard?github=connected`);

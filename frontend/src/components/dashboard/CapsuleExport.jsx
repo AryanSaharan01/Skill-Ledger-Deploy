@@ -1,21 +1,32 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Share2, Download, Copy, CheckCircle, ExternalLink, Lock, Shield } from 'lucide-react'
-import { generateCapsuleToken } from '../../services/api'
+import { Share2, Download, Copy, CheckCircle, ExternalLink, Lock, Shield, Linkedin, Award, Loader, AlertCircle } from 'lucide-react'
+import { generateCapsuleToken, generateCertificate } from '../../services/api'
 import { formatDate, formatDuration } from '../../utils/helpers'
 
 const CapsuleExport = ({ skill, sessions }) => {
   const [shareToken, setShareToken] = useState(null)
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [error, setError] = useState('')
+  
+  // Certificate state
+  const [certificate, setCertificate] = useState(null)
+  const [certLoading, setCertLoading] = useState(false)
+  const [certError, setCertError] = useState('')
+
+  // Ensure sessions is an array
+  const safeSessions = Array.isArray(sessions) ? sessions : []
 
   const handleGenerateToken = async () => {
     setLoading(true)
+    setError('')
     try {
       const result = await generateCapsuleToken(skill.id)
       setShareToken(result)
-    } catch (error) {
-      console.error('Failed to generate token:', error)
+    } catch (err) {
+      console.error('Failed to generate token:', err)
+      setError(err.message || 'Failed to generate shareable link')
     } finally {
       setLoading(false)
     }
@@ -29,29 +40,43 @@ const CapsuleExport = ({ skill, sessions }) => {
     }
   }
 
+  const handleGenerateCertificate = async () => {
+    setCertLoading(true)
+    setCertError('')
+    try {
+      const result = await generateCertificate(skill.id)
+      setCertificate(result)
+    } catch (err) {
+      console.error('Failed to generate certificate:', err)
+      setCertError(err.message || 'Failed to generate certificate')
+    } finally {
+      setCertLoading(false)
+    }
+  }
+
   const handleDownloadJSON = () => {
     const capsuleData = {
       skill: {
         name: skill.name,
         category: skill.category,
         score: skill.score,
-        createdAt: skill.createdAt
+        createdAt: skill.createdAt || skill.created_at
       },
-      sessions: sessions.map(s => ({
+      sessions: safeSessions.map(s => ({
         id: s.id,
         topic: s.topic,
         notes: s.notes,
-        duration: s.durationSeconds,
-        timestamp: s.clientTs,
-        contentHash: s.contentHash,
-        entryHash: s.entryHash,
-        prevHash: s.prevHash,
+        duration: s.durationSeconds || s.duration_seconds,
+        timestamp: s.clientTs || s.client_ts,
+        contentHash: s.contentHash || s.content_hash,
+        entryHash: s.entryHash || s.entry_hash,
+        prevHash: s.prevHash || s.prev_hash,
         phase: s.phase
       })),
       metadata: {
         exportedAt: new Date().toISOString(),
-        totalSessions: sessions.length,
-        totalHours: Math.floor(sessions.reduce((sum, s) => sum + s.durationSeconds, 0) / 3600),
+        totalSessions: safeSessions.length,
+        totalHours: Math.floor(safeSessions.reduce((sum, s) => sum + (s.durationSeconds || s.duration_seconds || 0), 0) / 3600),
         chainVerified: true
       }
     }
@@ -65,8 +90,93 @@ const CapsuleExport = ({ skill, sessions }) => {
     URL.revokeObjectURL(url)
   }
 
-  const totalDuration = sessions.reduce((sum, s) => sum + s.durationSeconds, 0)
-  const latestSession = sessions.length > 0 ? sessions[sessions.length - 1] : null
+  const handleDownloadPDF = () => {
+    // For now, create an HTML-based printable view
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Skill Capsule - ${skill.name}</title>
+        <style>
+          body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; max-width: 800px; margin: 0 auto; }
+          h1 { color: #0ea5e9; border-bottom: 3px solid #0ea5e9; padding-bottom: 10px; }
+          .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+          .score { background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: white; padding: 20px 30px; border-radius: 12px; text-align: center; }
+          .score-value { font-size: 48px; font-weight: bold; }
+          .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 30px 0; }
+          .stat { background: #f8fafc; padding: 20px; border-radius: 8px; text-align: center; }
+          .stat-value { font-size: 24px; font-weight: bold; color: #1f2937; }
+          .stat-label { color: #6b7280; font-size: 14px; }
+          .sessions { margin-top: 30px; }
+          .session { border: 1px solid #e5e7eb; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+          .session-topic { font-weight: bold; color: #1f2937; }
+          .session-meta { color: #6b7280; font-size: 12px; margin-top: 5px; }
+          .hash { font-family: monospace; font-size: 10px; color: #9ca3af; margin-top: 10px; word-break: break-all; }
+          .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <h1>🎯 ${skill.name}</h1>
+            <p style="color: #6b7280;">Verified Learning Journey - Skill Capsule</p>
+          </div>
+          <div class="score">
+            <div class="score-value">${skill.score}</div>
+            <div>Authenticity Score</div>
+          </div>
+        </div>
+        
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-value">${safeSessions.length}</div>
+            <div class="stat-label">Total Sessions</div>
+          </div>
+          <div class="stat">
+            <div class="stat-value">${formatDuration(safeSessions.reduce((sum, s) => sum + (s.durationSeconds || s.duration_seconds || 0), 0))}</div>
+            <div class="stat-label">Time Invested</div>
+          </div>
+          <div class="stat">
+            <div class="stat-value">${skill.current_phase || skill.currentPhase || 'Learning'}</div>
+            <div class="stat-label">Current Phase</div>
+          </div>
+        </div>
+        
+        <div class="sessions">
+          <h2>📝 Session Log</h2>
+          ${safeSessions.slice(0, 20).map(s => `
+            <div class="session">
+              <div class="session-topic">${s.topic}</div>
+              <div class="session-meta">
+                ${formatDate(s.clientTs || s.client_ts)} • ${formatDuration(s.durationSeconds || s.duration_seconds || 0)} • ${s.phase || 'Learning'}
+              </div>
+              ${s.notes ? `<p style="margin-top: 10px; color: #4b5563;">${s.notes.substring(0, 200)}${s.notes.length > 200 ? '...' : ''}</p>` : ''}
+              <div class="hash">Hash: ${(s.entryHash || s.entry_hash || '').substring(0, 40)}...</div>
+            </div>
+          `).join('')}
+          ${safeSessions.length > 20 ? `<p style="color: #6b7280; text-align: center;">... and ${safeSessions.length - 20} more sessions</p>` : ''}
+        </div>
+        
+        <div class="footer">
+          <p>🔐 This capsule contains cryptographic hashes linking each session. Chain verified.</p>
+          <p>Generated: ${new Date().toLocaleString()}</p>
+          <p>Skill Ledger - Decentralized Timestamped Credential System</p>
+        </div>
+      </body>
+      </html>
+    `
+    
+    const printWindow = window.open('', '_blank')
+    printWindow.document.write(printContent)
+    printWindow.document.close()
+    printWindow.focus()
+    setTimeout(() => {
+      printWindow.print()
+    }, 500)
+  }
+
+  const totalDuration = safeSessions.reduce((sum, s) => sum + (s.durationSeconds || s.duration_seconds || 0), 0)
+  const latestSession = safeSessions.length > 0 ? safeSessions[safeSessions.length - 1] : null
 
   return (
     <div className="space-y-6">
@@ -86,7 +196,7 @@ const CapsuleExport = ({ skill, sessions }) => {
         <div className="grid md:grid-cols-3 gap-4 mb-6">
           <div className="bg-white rounded-lg p-4">
             <div className="text-sm text-gray-600 mb-1">Total Sessions</div>
-            <div className="text-2xl font-bold text-gray-900">{sessions.length}</div>
+            <div className="text-2xl font-bold text-gray-900">{safeSessions.length}</div>
           </div>
           <div className="bg-white rounded-lg p-4">
             <div className="text-sm text-gray-600 mb-1">Time Invested</div>
@@ -95,7 +205,7 @@ const CapsuleExport = ({ skill, sessions }) => {
           <div className="bg-white rounded-lg p-4">
             <div className="text-sm text-gray-600 mb-1">Latest Activity</div>
             <div className="text-lg font-bold text-gray-900">
-              {latestSession ? formatDate(latestSession.clientTs) : 'N/A'}
+              {latestSession ? formatDate(latestSession.clientTs || latestSession.client_ts) : 'N/A'}
             </div>
           </div>
         </div>
@@ -103,13 +213,24 @@ const CapsuleExport = ({ skill, sessions }) => {
         <div className="flex items-center space-x-2 text-sm text-gray-700 bg-white rounded-lg p-3">
           <Shield className="w-5 h-5 text-green-600" />
           <span className="font-semibold">Chain Verified:</span>
-          <span className="font-mono">{latestSession ? `${latestSession.entryHash.substring(0, 20)}...` : 'N/A'}</span>
+          <span className="font-mono">
+            {latestSession 
+              ? `${(latestSession.entryHash || latestSession.entry_hash || 'N/A').substring(0, 20)}...` 
+              : 'N/A'}
+          </span>
         </div>
       </div>
 
       {/* Share Options */}
       <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
         <h3 className="text-xl font-bold text-gray-900 mb-6">Share Your Capsule</h3>
+
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-2 text-red-700">
+            <AlertCircle className="w-5 h-5" />
+            <span>{error}</span>
+          </div>
+        )}
 
         {!shareToken ? (
           <div className="text-center py-8">
@@ -126,9 +247,16 @@ const CapsuleExport = ({ skill, sessions }) => {
             <button
               onClick={handleGenerateToken}
               disabled={loading}
-              className="btn-primary"
+              className="btn-primary flex items-center justify-center space-x-2 mx-auto"
             >
-              {loading ? 'Generating...' : 'Generate Shareable Link'}
+              {loading ? (
+                <>
+                  <Loader className="w-5 h-5 animate-spin" />
+                  <span>Generating...</span>
+                </>
+              ) : (
+                <span>Generate Shareable Link</span>
+              )}
             </button>
           </div>
         ) : (
@@ -193,13 +321,127 @@ const CapsuleExport = ({ skill, sessions }) => {
         )}
       </div>
 
+      {/* LinkedIn Certificate Section */}
+      <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
+        <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
+          <Linkedin className="w-6 h-6 text-blue-600 mr-2" />
+          LinkedIn Certificate
+        </h3>
+
+        {certError && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-2 text-red-700">
+            <AlertCircle className="w-5 h-5" />
+            <span>{certError}</span>
+          </div>
+        )}
+
+        {!certificate ? (
+          <div className="text-center py-8">
+            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Award className="w-8 h-8 text-blue-600" />
+            </div>
+            <h4 className="text-lg font-semibold text-gray-900 mb-2">
+              Create LinkedIn Certificate
+            </h4>
+            <p className="text-gray-600 mb-6 max-w-md mx-auto">
+              Generate a verifiable certificate you can add to your LinkedIn profile 
+              to showcase your skills with cryptographic proof.
+            </p>
+            <button
+              onClick={handleGenerateCertificate}
+              disabled={certLoading || safeSessions.length === 0}
+              className="btn-primary bg-blue-600 hover:bg-blue-700 flex items-center justify-center space-x-2 mx-auto"
+            >
+              {certLoading ? (
+                <>
+                  <Loader className="w-5 h-5 animate-spin" />
+                  <span>Generating...</span>
+                </>
+              ) : (
+                <>
+                  <Linkedin className="w-5 h-5" />
+                  <span>Generate Certificate</span>
+                </>
+              )}
+            </button>
+            {safeSessions.length === 0 && (
+              <p className="text-sm text-gray-500 mt-3">
+                Log at least one session to generate a certificate
+              </p>
+            )}
+          </div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-4"
+          >
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="flex items-center space-x-2 mb-2">
+                <CheckCircle className="w-5 h-5 text-blue-600" />
+                <span className="font-semibold text-blue-900">Certificate Generated!</span>
+              </div>
+              <p className="text-sm text-blue-700">
+                Issued on {formatDate(certificate.issuedAt)}
+              </p>
+            </div>
+
+            {/* Certificate Preview Card */}
+            <div className="bg-gradient-to-br from-blue-600 to-purple-600 text-white rounded-xl p-6">
+              <div className="flex items-center justify-between mb-4">
+                <Award className="w-10 h-10" />
+                <span className="text-sm opacity-80">Skill Ledger Certificate</span>
+              </div>
+              <h4 className="text-2xl font-bold mb-2">{skill.name}</h4>
+              <p className="text-sm opacity-80 mb-4">Verified Learning Journey</p>
+              <div className="grid grid-cols-3 gap-4 text-center border-t border-white/20 pt-4">
+                <div>
+                  <div className="text-xl font-bold">{skill.score}</div>
+                  <div className="text-xs opacity-80">Score</div>
+                </div>
+                <div>
+                  <div className="text-xl font-bold">{safeSessions.length}</div>
+                  <div className="text-xs opacity-80">Sessions</div>
+                </div>
+                <div>
+                  <div className="text-xl font-bold">{Math.round(totalDuration / 3600)}h</div>
+                  <div className="text-xs opacity-80">Hours</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex space-x-3">
+              <a
+                href={certificate.linkedInShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-lg flex items-center justify-center space-x-2 transition-colors"
+              >
+                <Linkedin className="w-5 h-5" />
+                <span>Add to LinkedIn</span>
+              </a>
+              <a
+                href={certificate.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary flex items-center space-x-2"
+              >
+                <ExternalLink className="w-5 h-5" />
+                <span>View</span>
+              </a>
+            </div>
+          </motion.div>
+        )}
+      </div>
+
       {/* Export Options */}
       <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
         <h3 className="text-xl font-bold text-gray-900 mb-6">Export Options</h3>
         <div className="grid md:grid-cols-2 gap-4">
           <button
             onClick={handleDownloadJSON}
-            className="flex items-center justify-center space-x-3 p-6 border-2 border-gray-300 rounded-xl hover:border-primary-600 hover:bg-primary-50 transition-all group"
+            disabled={safeSessions.length === 0}
+            className="flex items-center justify-center space-x-3 p-6 border-2 border-gray-300 rounded-xl hover:border-primary-600 hover:bg-primary-50 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Download className="w-6 h-6 text-gray-600 group-hover:text-primary-600" />
             <div className="text-left">
@@ -213,7 +455,9 @@ const CapsuleExport = ({ skill, sessions }) => {
           </button>
 
           <button
-            className="flex items-center justify-center space-x-3 p-6 border-2 border-gray-300 rounded-xl hover:border-purple-600 hover:bg-purple-50 transition-all group"
+            onClick={handleDownloadPDF}
+            disabled={safeSessions.length === 0}
+            className="flex items-center justify-center space-x-3 p-6 border-2 border-gray-300 rounded-xl hover:border-purple-600 hover:bg-purple-50 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Download className="w-6 h-6 text-gray-600 group-hover:text-purple-600" />
             <div className="text-left">

@@ -1,158 +1,21 @@
-import React, { useState } from 'react'
+import React, { useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   X, Clock, Calendar, Lock, Shield, Github, 
   FileText, Image, FileCode, ExternalLink, Download,
-  ChevronRight, Hash, Link2, Code, Eye, ChevronDown
+  ChevronRight, Hash, Link2, Code, Eye, ChevronDown, Loader, AlertCircle
 } from 'lucide-react'
 import { formatDate, formatDuration, getPhaseColor } from '../../utils/helpers'
+import { getGitHubFile } from '../../services/api'
 
 const SessionDetail = ({ onClose, session }) => {
   const [selectedFile, setSelectedFile] = useState(null)
   const [showCodeViewer, setShowCodeViewer] = useState(false)
+  const [fileContent, setFileContent] = useState('')
+  const [fileLoading, setFileLoading] = useState(false)
+  const [fileError, setFileError] = useState('')
 
   if (!session) return null
-
-  // Mock file contents for GitHub files
-  const mockFileContents = {
-    'src/App.jsx': `import React, { useState } from 'react'
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
-import Landing from './pages/Landing'
-import Dashboard from './pages/Dashboard'
-import './App.css'
-
-function App() {
-  const [user, setUser] = useState(null)
-
-  return (
-    <Router>
-      <div className="min-h-screen bg-gray-50">
-        <Routes>
-          <Route path="/" element={<Landing onLogin={setUser} />} />
-          <Route path="/dashboard" element={<Dashboard user={user} />} />
-        </Routes>
-      </div>
-    </Router>
-  )
-}
-
-export default App`,
-    'src/components/Header.jsx': `import React from 'react'
-import { Link } from 'react-router-dom'
-import { Menu, X, User } from 'lucide-react'
-
-const Header = ({ user, onLogout }) => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
-
-  return (
-    <header className="bg-white shadow-sm border-b">
-      <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex items-center">
-            <Link to="/" className="font-bold text-xl">
-              SkillLedger
-            </Link>
-          </div>
-          {user && (
-            <div className="flex items-center space-x-4">
-              <span className="text-gray-700">{user.name}</span>
-              <button onClick={onLogout}>Logout</button>
-            </div>
-          )}
-        </div>
-      </nav>
-    </header>
-  )
-}
-
-export default Header`,
-    'src/pages/Dashboard.jsx': `import React, { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
-import Sidebar from '../components/dashboard/Sidebar'
-import SkillCard from '../components/dashboard/SkillCard'
-import Timeline from '../components/dashboard/Timeline'
-
-const Dashboard = ({ user }) => {
-  const [skills, setSkills] = useState([])
-  const [selectedSkill, setSelectedSkill] = useState(null)
-
-  useEffect(() => {
-    // Load user skills
-    loadSkills()
-  }, [])
-
-  const loadSkills = async () => {
-    const data = await fetchSkills()
-    setSkills(data)
-    if (data.length > 0) setSelectedSkill(data[0])
-  }
-
-  return (
-    <div className="min-h-screen bg-gray-100">
-      <Sidebar skills={skills} onSelectSkill={setSelectedSkill} />
-      <main className="ml-64 p-8">
-        {selectedSkill && <SkillCard skill={selectedSkill} />}
-      </main>
-    </div>
-  )
-}
-
-export default Dashboard`,
-    'src/utils/helpers.js': `// Helper utility functions
-
-export const formatDate = (dateString) => {
-  const date = new Date(dateString)
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  })
-}
-
-export const formatDuration = (seconds) => {
-  const hours = Math.floor(seconds / 3600)
-  const minutes = Math.floor((seconds % 3600) / 60)
-  if (hours > 0) return \`\${hours}h \${minutes}m\`
-  return \`\${minutes}m\`
-}
-
-export const getPhaseColor = (phase) => {
-  const colors = {
-    'Exposure': 'bg-purple-500',
-    'Confusion': 'bg-red-500',
-    'Learning': 'bg-yellow-500',
-    'Integration': 'bg-blue-500',
-    'Proficiency': 'bg-green-500'
-  }
-  return colors[phase] || 'bg-gray-500'
-}`,
-    'package.json': `{
-  "name": "skill-ledger",
-  "version": "1.0.0",
-  "private": true,
-  "dependencies": {
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "react-router-dom": "^6.0.0",
-    "framer-motion": "^10.0.0",
-    "lucide-react": "^0.263.0",
-    "tailwindcss": "^3.0.0"
-  },
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
-  }
-}`
-  }
-
-  const getFileContent = (file) => {
-    // For GitHub files, try to get mock content
-    if (file.type === 'github') {
-      return mockFileContents[file.path] || `// Content of ${file.path}\n// File loaded from GitHub repository\n\nconsole.log('Hello from ${file.name}');`
-    }
-    return null
-  }
 
   const getFileIcon = (proof) => {
     if (proof.type === 'github') return <FileCode className="w-5 h-5 text-blue-600" />
@@ -193,12 +56,25 @@ export const getPhaseColor = (phase) => {
   const githubFiles = proofFiles.filter(f => f.type === 'github')
   const uploadedFiles = proofFiles.filter(f => f.type === 'upload')
 
-  const handleFileClick = (file) => {
-    if (file.type === 'github') {
-      setSelectedFile(file)
-      setShowCodeViewer(true)
+  const handleFileClick = useCallback(async (file) => {
+    if (file.type !== 'github') return
+    setSelectedFile(file)
+    setShowCodeViewer(true)
+    setFileContent('')
+    setFileError('')
+    setFileLoading(true)
+    try {
+      // repoName stored as "owner/repo" full_name
+      const [owner, repo] = (file.repoName || file.repo_name || '').split('/')
+      if (!owner || !repo) throw new Error('Unknown repository')
+      const result = await getGitHubFile(owner, repo, file.path)
+      setFileContent(result.content || '')
+    } catch (err) {
+      setFileError(err.message || 'Failed to load file content.')
+    } finally {
+      setFileLoading(false)
     }
-  }
+  }, [])
 
   return (
     <AnimatePresence>
@@ -338,7 +214,7 @@ export const getPhaseColor = (phase) => {
                               value={selectedFile.path}
                               onChange={(e) => {
                                 const file = githubFiles.find(f => f.path === e.target.value)
-                                if (file) setSelectedFile(file)
+                                if (file) handleFileClick(file)
                               }}
                               className="text-xs bg-gray-700 text-gray-300 border border-gray-600 rounded px-2 py-1"
                             >
@@ -360,24 +236,36 @@ export const getPhaseColor = (phase) => {
                       
                       {/* Code Content */}
                       <div className="p-4 overflow-x-auto max-h-80 overflow-y-auto">
-                        <pre className="text-sm font-mono">
-                          <code className="text-gray-300">
-                            {getFileContent(selectedFile)?.split('\n').map((line, idx) => (
-                              <div key={idx} className="flex">
-                                <span className="text-gray-600 select-none w-8 text-right mr-4 flex-shrink-0">
-                                  {idx + 1}
-                                </span>
-                                <span className="flex-1">{line || ' '}</span>
-                              </div>
-                            ))}
-                          </code>
-                        </pre>
+                        {fileLoading ? (
+                          <div className="flex items-center justify-center py-12 text-gray-400">
+                            <Loader className="w-5 h-5 animate-spin mr-2" />
+                            <span className="text-sm">Loading file…</span>
+                          </div>
+                        ) : fileError ? (
+                          <div className="flex items-center space-x-2 text-red-400 py-8 justify-center">
+                            <AlertCircle className="w-4 h-4" />
+                            <span className="text-sm">{fileError}</span>
+                          </div>
+                        ) : (
+                          <pre className="text-sm font-mono">
+                            <code className="text-gray-300">
+                              {(fileContent || '').split('\n').map((line, idx) => (
+                                <div key={idx} className="flex">
+                                  <span className="text-gray-600 select-none w-8 text-right mr-4 flex-shrink-0">
+                                    {idx + 1}
+                                  </span>
+                                  <span className="flex-1">{line || ' '}</span>
+                                </div>
+                              ))}
+                            </code>
+                          </pre>
+                        )}
                       </div>
                       
                       {/* Code Viewer Footer */}
                       <div className="px-4 py-2 bg-gray-800 border-t border-gray-700 flex items-center justify-between">
                         <span className="text-xs text-gray-500">
-                          {getLanguageFromFile(selectedFile.path)} • {getFileContent(selectedFile)?.split('\n').length || 0} lines
+                          {getLanguageFromFile(selectedFile.path)} • {fileContent.split('\n').length} lines
                         </span>
                         <a
                           href={`https://github.com/${selectedFile.repoName || 'user/repo'}/blob/main/${selectedFile.path}`}

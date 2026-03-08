@@ -246,6 +246,26 @@ const isDemoUser = () => {
   return user.email === 'demo@skillledger.com' || user.email === 'test@skillledger.com'
 }
 
+export const deleteSkill = async (skillId) => {
+  if (isDemoUser()) {
+    await new Promise(resolve => setTimeout(resolve, 400))
+    const idx = SEED_SKILLS.findIndex(s => s.id === skillId)
+    if (idx !== -1) SEED_SKILLS.splice(idx, 1)
+    return
+  }
+  try {
+    const res = await fetch(`${API_BASE}/skills/${skillId}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to delete skill')
+  } catch (err) {
+    console.error('deleteSkill error:', err)
+    throw err
+  }
+}
+
 export const getSkills = async () => {
   if (isDemoUser()) {
     await new Promise(resolve => setTimeout(resolve, 300))
@@ -256,7 +276,17 @@ export const getSkills = async () => {
     const data = await res.json()
     if (!res.ok) throw new Error(data.message)
     // Backend returns { success, data: { skills: [...] } }
-    return Array.isArray(data.data?.skills) ? data.data.skills : []
+    const skills = Array.isArray(data.data?.skills) ? data.data.skills : []
+    // Map snake_case to camelCase for consistency
+    return skills.map(s => ({
+      ...s,
+      createdAt: s.created_at || s.createdAt,
+      totalSessions: s.totalSessions ?? s.total_sessions ?? 0,
+      totalHours: s.totalHours ?? s.total_hours ?? 0,
+      consistencyScore: s.consistencyScore ?? s.consistency_score ?? 0,
+      linkedRepoName: s.linked_repo_name || s.linkedRepoName,
+      linkedRepoId: s.linked_repo_id || s.linkedRepoId,
+    }))
   } catch (err) {
     console.error('getSkills error:', err)
     return []
@@ -304,7 +334,19 @@ export const getSessions = async (skillId) => {
     const data = await res.json()
     if (!res.ok) throw new Error(data.message)
     // Backend uses paginated() → { success, data: [...], pagination: {...} }
-    return Array.isArray(data.data) ? data.data : []
+    const sessions = Array.isArray(data.data) ? data.data : []
+    // Map snake_case to camelCase for consistency
+    return sessions.map(s => ({
+      ...s,
+      skillId: s.skill_id || s.skillId,
+      userId: s.user_id || s.userId,
+      clientTs: s.client_ts || s.clientTs,
+      durationSeconds: s.duration_seconds || s.durationSeconds,
+      contentHash: s.content_hash || s.contentHash,
+      entryHash: s.entry_hash || s.entryHash,
+      prevHash: s.prev_hash || s.prevHash,
+      proofOfWork: s.proof_of_work || s.proofOfWork,
+    }))
   } catch (err) {
     console.error('getSessions error:', err)
     return []
@@ -346,66 +388,297 @@ export const createSession = async (sessionData) => {
 }
 
 export const getScoreBreakdown = async (skillId) => {
-  await new Promise(resolve => setTimeout(resolve, 300))
-  
-  const skill = SEED_SKILLS.find(s => s.id === skillId)
-  if (!skill) return null
-  
-  if (skill.category === 'coding') {
-    return {
-      consistency: { score: 85, weight: 30, description: '24 sessions in last 30 days' },
-      depth: { score: 72, weight: 25, description: 'Avg 150 LOC per session' },
-      progression: { score: 78, weight: 20, description: 'Steady improvement trend' },
-      externalProof: { score: 80, weight: 15, description: '12 GitHub commits linked' },
-      peerReview: { score: 65, weight: 10, description: '5 code reviews received' }
+  if (isDemoUser()) {
+    await new Promise(resolve => setTimeout(resolve, 300))
+    
+    const skill = SEED_SKILLS.find(s => s.id === skillId)
+    if (!skill) return null
+    
+    if (skill.category === 'coding') {
+      return {
+        consistency: { score: 85, weight: 30, description: '24 sessions in last 30 days' },
+        depth: { score: 72, weight: 25, description: 'Avg 150 LOC per session' },
+        progression: { score: 78, weight: 20, description: 'Steady improvement trend' },
+        externalProof: { score: 80, weight: 15, description: '12 GitHub commits linked' },
+        peerReview: { score: 65, weight: 10, description: '5 code reviews received' }
+      }
+    } else {
+      return {
+        revisionCount: { score: 88, weight: 30, description: '16 draft versions' },
+        depth: { score: 82, weight: 25, description: 'Avg 1200 words per session' },
+        consistency: { score: 91, weight: 20, description: '16 sessions in last 30 days' },
+        citations: { score: 75, weight: 15, description: '24 sources referenced' },
+        externalFeedback: { score: 70, weight: 10, description: '3 peer reviews' }
+      }
     }
-  } else {
+  }
+  
+  // Real user: fetch from backend
+  try {
+    const res = await fetch(`${API_BASE}/analytics/score/${skillId}`, { headers: authHeaders() })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message)
+    return data.data?.breakdown || data.data
+  } catch (err) {
+    console.error('getScoreBreakdown error:', err)
+    // Return a fallback structure so the UI doesn't break
     return {
-      revisionCount: { score: 88, weight: 30, description: '16 draft versions' },
-      depth: { score: 82, weight: 25, description: 'Avg 1200 words per session' },
-      consistency: { score: 91, weight: 20, description: '16 sessions in last 30 days' },
-      citations: { score: 75, weight: 15, description: '24 sources referenced' },
-      externalFeedback: { score: 70, weight: 10, description: '3 peer reviews' }
+      consistency: { score: 0, weight: 30, description: 'No data yet' },
+      depth: { score: 0, weight: 25, description: 'No data yet' },
+      progression: { score: 0, weight: 20, description: 'No data yet' },
+      externalProof: { score: 0, weight: 15, description: 'No data yet' },
+      engagement: { score: 0, weight: 10, description: 'No data yet' }
     }
   }
 }
 
 export const getActivityHeatmap = async () => {
-  await new Promise(resolve => setTimeout(resolve, 300))
-  
-  const weeks = []
-  const startDate = new Date()
-  startDate.setDate(startDate.getDate() - 90)
-  
-  for (let i = 0; i < 13; i++) {
-    const weekData = []
-    for (let j = 0; j < 7; j++) {
-      const date = new Date(startDate)
-      date.setDate(date.getDate() + i * 7 + j)
-      
-      const sessionsOnDay = SEED_SESSIONS.filter(s => {
-        const sessionDate = new Date(s.clientTs)
-        return sessionDate.toDateString() === date.toDateString()
-      })
-      
-      weekData.push({
-        date: date.toISOString().split('T')[0],
-        count: sessionsOnDay.length,
-        sessions: sessionsOnDay
-      })
+  if (isDemoUser()) {
+    await new Promise(resolve => setTimeout(resolve, 300))
+    
+    const weeks = []
+    const startDate = new Date()
+    startDate.setDate(startDate.getDate() - 90)
+    
+    for (let i = 0; i < 13; i++) {
+      const weekData = []
+      for (let j = 0; j < 7; j++) {
+        const date = new Date(startDate)
+        date.setDate(date.getDate() + i * 7 + j)
+        
+        const sessionsOnDay = SEED_SESSIONS.filter(s => {
+          const sessionDate = new Date(s.clientTs)
+          return sessionDate.toDateString() === date.toDateString()
+        })
+        
+        weekData.push({
+          date: date.toISOString().split('T')[0],
+          count: sessionsOnDay.length,
+          sessions: sessionsOnDay
+        })
+      }
+      weeks.push(weekData)
     }
-    weeks.push(weekData)
+    
+    return weeks
   }
   
-  return weeks
+  // Real user: fetch from backend
+  try {
+    const res = await fetch(`${API_BASE}/analytics/heatmap`, { headers: authHeaders() })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message)
+    return data.data?.heatmap || []
+  } catch (err) {
+    console.error('getActivityHeatmap error:', err)
+    return []
+  }
+}
+
+// ─── GITHUB ──────────────────────────────────────────────────────────────────
+
+export const getGitHubStatus = async () => {
+  if (isDemoUser()) return { connected: false, connection: null }
+  try {
+    const res = await fetch(`${API_BASE}/github/status`, { headers: authHeaders() })
+    const data = await res.json()
+    if (!res.ok) return { connected: false, connection: null }
+    return data.data
+  } catch { return { connected: false, connection: null } }
+}
+
+export const getGitHubAuthUrl = () => {
+  const token = localStorage.getItem('dtcs_token')
+  return `${API_BASE}/auth/github?token=${encodeURIComponent(token || '')}`
+}
+
+export const getGitHubRepos = async () => {
+  if (isDemoUser()) return []
+  try {
+    const res = await fetch(`${API_BASE}/github/repos`, { headers: authHeaders() })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message)
+    return data.data?.repos || []
+  } catch (err) {
+    console.error('getGitHubRepos error:', err)
+    throw err
+  }
+}
+
+export const getGitHubTree = async (owner, repo) => {
+  if (isDemoUser()) return { tree: [], flatTree: [] }
+  try {
+    const res = await fetch(`${API_BASE}/github/tree/${owner}/${repo}`, { headers: authHeaders() })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message)
+    return data.data
+  } catch (err) {
+    console.error('getGitHubTree error:', err)
+    throw err
+  }
+}
+
+export const disconnectGitHub = async () => {
+  if (isDemoUser()) return
+  try {
+    const res = await fetch(`${API_BASE}/github/disconnect`, {
+      method: 'DELETE',
+      headers: authHeaders()
+    })
+    if (!res.ok) throw new Error('Failed to disconnect')
+  } catch (err) {
+    console.error('disconnectGitHub error:', err)
+    throw err
+  }
+}
+
+export const getGitHubFile = async (owner, repo, path) => {
+  if (isDemoUser()) return { content: '// Demo mode — real file content unavailable' }
+  try {
+    const res = await fetch(
+      `${API_BASE}/github/file/${owner}/${repo}?path=${encodeURIComponent(path)}`,
+      { headers: authHeaders() }
+    )
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message)
+    return data.data
+  } catch (err) {
+    console.error('getGitHubFile error:', err)
+    throw err
+  }
+}
+
+export const saveSelectedRepos = async (selectedRepos) => {
+  if (isDemoUser()) return { selectedRepos }
+  try {
+    const res = await fetch(`${API_BASE}/github/selected-repos`, {
+      method: 'PATCH',
+      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ selectedRepos }),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to save selected repos')
+    return data.data
+  } catch (err) {
+    console.error('saveSelectedRepos error:', err)
+    throw err
+  }
 }
 
 export const generateCapsuleToken = async (skillId) => {
-  await new Promise(resolve => setTimeout(resolve, 500))
-  const token = Math.random().toString(36).substring(2, 15)
-  return {
-    token,
-    url: `${window.location.origin}/capsule/${skillId}?token=${token}`,
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+  if (isDemoUser()) {
+    await new Promise(resolve => setTimeout(resolve, 500))
+    const token = Math.random().toString(36).substring(2, 15)
+    return {
+      token,
+      url: `${window.location.origin}/capsule/${skillId}?token=${token}`,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    }
+  }
+  
+  // Real user: call backend
+  try {
+    const res = await fetch(`${API_BASE}/capsule/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ skillId }),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message)
+    return data.data
+  } catch (err) {
+    console.error('generateCapsuleToken error:', err)
+    throw err
+  }
+}
+
+// Generate LinkedIn certificate
+export const generateCertificate = async (skillId) => {
+  if (isDemoUser()) {
+    await new Promise(resolve => setTimeout(resolve, 500))
+    const certToken = Math.random().toString(36).substring(2, 15)
+    return {
+      certToken,
+      url: `${window.location.origin}/certificate/${certToken}`,
+      imageUrl: `${window.location.origin}/api/capsule/certificate/${certToken}/image`,
+      issuedAt: new Date().toISOString(),
+      linkedInShareUrl: `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=Demo%20Skill%20Certificate&organizationName=Skill%20Ledger`
+    }
+  }
+  
+  // Real user: call backend
+  try {
+    const res = await fetch(`${API_BASE}/capsule/certificate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ skillId }),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message)
+    return data.data
+  } catch (err) {
+    console.error('generateCertificate error:', err)
+    throw err
+  }
+}
+
+// Get skill with linked repos
+export const getSkillWithRepos = async (skillId) => {
+  if (isDemoUser()) {
+    await new Promise(resolve => setTimeout(resolve, 200))
+    const skill = SEED_SKILLS.find(s => s.id === skillId)
+    return skill ? { ...skill, linkedRepos: [] } : null
+  }
+  
+  try {
+    const res = await fetch(`${API_BASE}/skills/${skillId}`, { headers: authHeaders() })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message)
+    return data.data?.skill || data.data
+  } catch (err) {
+    console.error('getSkillWithRepos error:', err)
+    throw err
+  }
+}
+
+// Update skill linked repos
+export const updateSkillRepos = async (skillId, linkedRepo) => {
+  if (isDemoUser()) {
+    await new Promise(resolve => setTimeout(resolve, 300))
+    return { success: true }
+  }
+  
+  try {
+    const res = await fetch(`${API_BASE}/skills/${skillId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ linkedRepo }),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message)
+    return data.data?.skill || data.data
+  } catch (err) {
+    console.error('updateSkillRepos error:', err)
+    throw err
+  }
+}
+
+// Check if repo has linked sessions (for safe removal)
+export const checkRepoUsage = async (skillId, repoFullName) => {
+  if (isDemoUser()) {
+    await new Promise(resolve => setTimeout(resolve, 200))
+    return { hasLinkedSessions: false }
+  }
+  
+  try {
+    const res = await fetch(`${API_BASE}/skills/${skillId}/repo-usage?repo=${encodeURIComponent(repoFullName)}`, { 
+      headers: authHeaders() 
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message)
+    return data.data
+  } catch (err) {
+    console.error('checkRepoUsage error:', err)
+    return { hasLinkedSessions: false }
   }
 }
