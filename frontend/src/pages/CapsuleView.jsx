@@ -9,11 +9,11 @@ import { getCapsuleByToken } from '../services/api'
 import { formatDate, formatDuration } from '../utils/helpers'
 
 const phaseColors = {
-  Exposure: { bg: 'bg-blue-100', text: 'text-blue-700', bar: 'bg-blue-500' },
-  Confusion: { bg: 'bg-amber-100', text: 'text-amber-700', bar: 'bg-amber-500' },
-  Learning: { bg: 'bg-emerald-100', text: 'text-emerald-700', bar: 'bg-emerald-500' },
-  Integration: { bg: 'bg-purple-100', text: 'text-purple-700', bar: 'bg-purple-500' },
-  Proficiency: { bg: 'bg-rose-100', text: 'text-rose-700', bar: 'bg-rose-500' },
+  Exposure: { bg: 'bg-blue-500/10', text: 'text-blue-400', bar: 'bg-blue-500' },
+  Confusion: { bg: 'bg-amber-500/10', text: 'text-amber-400', bar: 'bg-amber-500' },
+  Learning: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', bar: 'bg-emerald-500' },
+  Integration: { bg: 'bg-purple-500/10', text: 'text-purple-400', bar: 'bg-purple-500' },
+  Proficiency: { bg: 'bg-rose-500/10', text: 'text-rose-400', bar: 'bg-rose-500' },
 }
 
 export default function CapsuleView() {

@@ -211,11 +211,11 @@ const CapsuleExport = ({ skill, sessions }) => {
   return (
     <div className="space-y-6">
       {/* Capsule Preview */}
-      <div className="bg-gradient-to-br from-primary-50 to-purple-50 rounded-xl p-8 shadow-xl hover:shadow-2xl transition-shadow duration-300 border border-primary-100">
+      <div className="glass-card glass-glow rounded-xl p-8 border-primary-500/20">
         <div className="flex items-start justify-between mb-6">
           <div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-2">{skill.name}</h2>
-            <p className="text-gray-600">Skill Capsule Preview</p>
+            <h2 className="text-3xl font-bold text-white mb-2">{skill.name}</h2>
+            <p className="text-gray-400">Skill Capsule Preview</p>
           </div>
           <div className="bg-gradient-to-br from-primary-600 to-purple-600 text-white px-6 py-3 rounded-xl">
             <div className="text-3xl font-bold">{skill.score}</div>
@@ -224,24 +224,24 @@ const CapsuleExport = ({ skill, sessions }) => {
         </div>
 
         <div className="grid md:grid-cols-3 gap-4 mb-6">
-          <div className="bg-white rounded-lg p-4">
-            <div className="text-sm text-gray-600 mb-1">Total Sessions</div>
-            <div className="text-2xl font-bold text-gray-900">{safeSessions.length}</div>
+          <div className="glass rounded-lg p-4">
+            <div className="text-sm text-gray-400 mb-1">Total Sessions</div>
+            <div className="text-2xl font-bold text-white">{safeSessions.length}</div>
           </div>
-          <div className="bg-white rounded-lg p-4">
-            <div className="text-sm text-gray-600 mb-1">Time Invested</div>
-            <div className="text-2xl font-bold text-gray-900">{formatDuration(totalDuration)}</div>
+          <div className="glass rounded-lg p-4">
+            <div className="text-sm text-gray-400 mb-1">Time Invested</div>
+            <div className="text-2xl font-bold text-white">{formatDuration(totalDuration)}</div>
           </div>
-          <div className="bg-white rounded-lg p-4">
-            <div className="text-sm text-gray-600 mb-1">Latest Activity</div>
-            <div className="text-lg font-bold text-gray-900">
+          <div className="glass rounded-lg p-4">
+            <div className="text-sm text-gray-400 mb-1">Latest Activity</div>
+            <div className="text-lg font-bold text-white">
               {latestSession ? formatDate(latestSession.clientTs || latestSession.client_ts) : 'N/A'}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 text-sm text-gray-700 bg-white rounded-lg p-3">
-          <Shield className="w-5 h-5 text-green-600" />
+        <div className="flex items-center space-x-2 text-sm text-gray-300 glass rounded-lg p-3">
+          <Shield className="w-5 h-5 text-green-400" />
           <span className="font-semibold">Chain Verified:</span>
           <span className="font-mono">
             {latestSession 
@@ -252,11 +252,11 @@ const CapsuleExport = ({ skill, sessions }) => {
       </div>
 
       {/* Share Options */}
-      <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
-        <h3 className="text-xl font-bold text-gray-900 mb-6">Share Your Capsule</h3>
+      <div className="glass-card glass-glow rounded-xl p-6">
+        <h3 className="text-xl font-bold text-white mb-6">Share Your Capsule</h3>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-2 text-red-700">
+          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center space-x-2 text-red-400">
             <AlertCircle className="w-5 h-5" />
             <span>{error}</span>
           </div>
@@ -264,13 +264,13 @@ const CapsuleExport = ({ skill, sessions }) => {
 
         {!shareToken ? (
           <div className="text-center py-8">
-            <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Share2 className="w-8 h-8 text-primary-600" />
+            <div className="w-16 h-16 bg-primary-500/10 border border-primary-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Share2 className="w-8 h-8 text-primary-400" />
             </div>
-            <h4 className="text-lg font-semibold text-gray-900 mb-2">
+            <h4 className="text-lg font-semibold text-white mb-2">
               Generate Shareable Link
             </h4>
-            <p className="text-gray-600 mb-6 max-w-md mx-auto">
+            <p className="text-gray-400 mb-6 max-w-md mx-auto">
               Create a secure, time-limited link to share your verified learning journey 
               with recruiters and evaluators.
             </p>
@@ -295,12 +295,12 @@ const CapsuleExport = ({ skill, sessions }) => {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-4"
           >
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+            <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-4">
               <div className="flex items-center space-x-2 mb-2">
-                <CheckCircle className="w-5 h-5 text-green-600" />
-                <span className="font-semibold text-green-900">Link Generated Successfully!</span>
+                <CheckCircle className="w-5 h-5 text-emerald-400" />
+                <span className="font-semibold text-emerald-400">Link Generated Successfully!</span>
               </div>
-              <p className="text-sm text-green-700">
+              <p className="text-sm text-emerald-400/70">
                 Expires on {formatDate(shareToken.expiresAt)}
               </p>
             </div>
@@ -310,7 +310,7 @@ const CapsuleExport = ({ skill, sessions }) => {
                 type="text"
                 value={shareToken.url}
                 readOnly
-                className="flex-1 px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg font-mono text-sm"
+                className="flex-1 px-4 py-3 bg-white/5 border border-white/10 rounded-lg font-mono text-sm text-gray-300"
               />
               <button
                 onClick={handleCopyLink}
@@ -352,9 +352,9 @@ const CapsuleExport = ({ skill, sessions }) => {
       </div>
 
       {/* LinkedIn Certificate Section */}
-      <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
-        <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
-          <History className="w-6 h-6 text-primary-600 mr-2" />
+      <div className="glass-card glass-glow rounded-xl p-6">
+        <h3 className="text-xl font-bold text-white mb-6 flex items-center">
+          <History className="w-6 h-6 text-primary-400 mr-2" />
           Previously Generated Links
         </h3>
 
@@ -365,15 +365,15 @@ const CapsuleExport = ({ skill, sessions }) => {
           </div>
         ) : history.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
-            <Clock className="w-10 h-10 mx-auto mb-3 text-gray-300" />
-            <p>No capsule links generated yet.</p>
-            <p className="text-sm text-gray-400 mt-1">Generate your first shareable link above!</p>
+            <Clock className="w-10 h-10 mx-auto mb-3 text-gray-600" />
+            <p className="text-gray-400">No capsule links generated yet.</p>
+            <p className="text-sm text-gray-500 mt-1">Generate your first shareable link above!</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-200 text-left text-gray-500 uppercase text-xs tracking-wider">
+                <tr className="border-b border-white/10 text-left text-gray-500 uppercase text-xs tracking-wider">
                   <th className="pb-3 pr-4">Generated</th>
                   <th className="pb-3 pr-4">Expires</th>
                   <th className="pb-3 pr-4">Status</th>
@@ -389,39 +389,39 @@ const CapsuleExport = ({ skill, sessions }) => {
                   const isExpired = item.isExpired || new Date(item.expiresAt) < new Date()
                   const isActive = item.isActive && !isExpired
                   return (
-                    <tr key={item.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+                    <tr key={item.id} className="hover:bg-white/5 transition-colors">
+                      <td className="py-3 pr-4 text-gray-300 whitespace-nowrap">
                         {formatDate(item.createdAt)}
                       </td>
-                      <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+                      <td className="py-3 pr-4 text-gray-300 whitespace-nowrap">
                         {formatDate(item.expiresAt)}
                       </td>
                       <td className="py-3 pr-4 whitespace-nowrap">
                         {isActive ? (
-                          <span className="inline-flex items-center space-x-1 text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">
+                          <span className="inline-flex items-center space-x-1 text-xs bg-green-500/10 text-green-400 px-2 py-1 rounded-full">
                             <CheckCircle className="w-3 h-3" />
                             <span>Active</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center space-x-1 text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">
+                          <span className="inline-flex items-center space-x-1 text-xs bg-white/5 text-gray-500 px-2 py-1 rounded-full">
                             <Clock className="w-3 h-3" />
                             <span>Expired</span>
                           </span>
                         )}
                       </td>
-                      <td className="py-3 pr-4 text-gray-700">
+                      <td className="py-3 pr-4 text-gray-300">
                         <span className="flex items-center space-x-1">
                           <Eye className="w-3.5 h-3.5 text-gray-400" />
                           <span>{item.viewCount || 0}</span>
                         </span>
                       </td>
-                      <td className="py-3 pr-4 text-gray-700">
+                      <td className="py-3 pr-4 text-gray-300">
                         {item.totalSessionsSnapshot ?? '—'}
                       </td>
-                      <td className="py-3 pr-4 text-gray-700">
+                      <td className="py-3 pr-4 text-gray-300">
                         {item.totalHoursSnapshot != null ? `${parseFloat(item.totalHoursSnapshot).toFixed(1)}h` : '—'}
                       </td>
-                      <td className="py-3 pr-4 text-gray-700 font-medium">
+                      <td className="py-3 pr-4 text-gray-300 font-medium">
                         {item.scoreSnapshot ?? '—'}
                       </td>
                       <td className="py-3">
@@ -466,14 +466,14 @@ const CapsuleExport = ({ skill, sessions }) => {
       </div>
 
       {/* LinkedIn Certificate Section */}
-      <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
-        <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
-          <Linkedin className="w-6 h-6 text-blue-600 mr-2" />
+      <div className="glass-card glass-glow rounded-xl p-6">
+        <h3 className="text-xl font-bold text-white mb-6 flex items-center">
+          <Linkedin className="w-6 h-6 text-blue-400 mr-2" />
           LinkedIn Certificate
         </h3>
 
         {certError && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-2 text-red-700">
+          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center space-x-2 text-red-400">
             <AlertCircle className="w-5 h-5" />
             <span>{certError}</span>
           </div>
@@ -481,13 +481,13 @@ const CapsuleExport = ({ skill, sessions }) => {
 
         {!certificate ? (
           <div className="text-center py-8">
-            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Award className="w-8 h-8 text-blue-600" />
+            <div className="w-16 h-16 bg-blue-500/10 border border-blue-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Award className="w-8 h-8 text-blue-400" />
             </div>
-            <h4 className="text-lg font-semibold text-gray-900 mb-2">
+            <h4 className="text-lg font-semibold text-white mb-2">
               Create LinkedIn Certificate
             </h4>
-            <p className="text-gray-600 mb-6 max-w-md mx-auto">
+            <p className="text-gray-400 mb-6 max-w-md mx-auto">
               Generate a verifiable certificate you can add to your LinkedIn profile 
               to showcase your skills with cryptographic proof.
             </p>
@@ -520,12 +520,12 @@ const CapsuleExport = ({ skill, sessions }) => {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-4"
           >
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
               <div className="flex items-center space-x-2 mb-2">
-                <CheckCircle className="w-5 h-5 text-blue-600" />
-                <span className="font-semibold text-blue-900">Certificate Generated!</span>
+                <CheckCircle className="w-5 h-5 text-blue-400" />
+                <span className="font-semibold text-blue-400">Certificate Generated!</span>
               </div>
-              <p className="text-sm text-blue-700">
+              <p className="text-sm text-blue-400/70">
                 Issued on {formatDate(certificate.issuedAt)}
               </p>
             </div>
@@ -579,20 +579,20 @@ const CapsuleExport = ({ skill, sessions }) => {
       </div>
 
       {/* Export Options */}
-      <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
-        <h3 className="text-xl font-bold text-gray-900 mb-6">Export Options</h3>
+      <div className="glass-card glass-glow rounded-xl p-6">
+        <h3 className="text-xl font-bold text-white mb-6">Export Options</h3>
         <div className="grid md:grid-cols-2 gap-4">
           <button
             onClick={handleDownloadJSON}
             disabled={safeSessions.length === 0}
-            className="flex items-center justify-center space-x-3 p-6 border-2 border-gray-300 rounded-xl hover:border-primary-600 hover:bg-primary-50 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center justify-center space-x-3 p-6 border-2 border-white/10 rounded-xl hover:border-primary-500 hover:bg-primary-500/5 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Download className="w-6 h-6 text-gray-600 group-hover:text-primary-600" />
+            <Download className="w-6 h-6 text-gray-400 group-hover:text-primary-400" />
             <div className="text-left">
-              <div className="font-semibold text-gray-900 group-hover:text-primary-600">
+              <div className="font-semibold text-white group-hover:text-primary-400">
                 Download JSON
               </div>
-              <div className="text-sm text-gray-600">
+              <div className="text-sm text-gray-400">
                 Complete data export with hashes
               </div>
             </div>
@@ -601,14 +601,14 @@ const CapsuleExport = ({ skill, sessions }) => {
           <button
             onClick={handleDownloadPDF}
             disabled={safeSessions.length === 0}
-            className="flex items-center justify-center space-x-3 p-6 border-2 border-gray-300 rounded-xl hover:border-purple-600 hover:bg-purple-50 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center justify-center space-x-3 p-6 border-2 border-white/10 rounded-xl hover:border-purple-500 hover:bg-purple-500/5 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Download className="w-6 h-6 text-gray-600 group-hover:text-purple-600" />
+            <Download className="w-6 h-6 text-gray-400 group-hover:text-purple-400" />
             <div className="text-left">
-              <div className="font-semibold text-gray-900 group-hover:text-purple-600">
+              <div className="font-semibold text-white group-hover:text-purple-400">
                 Export PDF
               </div>
-              <div className="text-sm text-gray-600">
+              <div className="text-sm text-gray-400">
                 Professional capsule report
               </div>
             </div>

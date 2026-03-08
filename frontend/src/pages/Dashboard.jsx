@@ -233,31 +233,36 @@ const Dashboard = ({ user, onLogout }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0f1a]">
+        <div className="relative">
+          <div className="animate-spin rounded-full h-12 w-12 border-2 border-primary-500/20 border-t-primary-500"></div>
+          <div className="absolute inset-0 rounded-full blur-md bg-primary-500/20"></div>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-gray-50 to-primary-50/30">
+    <div className="min-h-screen bg-[#0a0f1a]">
       {/* Top Navigation */}
-      <nav className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-md">
+      <nav className="glass border-b border-white/5 sticky top-0 z-40">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <Shield className="w-8 h-8 text-primary-600" />
-              <span className="text-2xl font-bold text-gray-900">Skill Ledger</span>
+              <div className="w-9 h-9 bg-gradient-to-br from-primary-400 to-primary-600 rounded-xl flex items-center justify-center shadow-lg shadow-primary-500/20">
+                <Shield className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-2xl font-bold gradient-text">Skill Ledger</span>
             </div>
 
             <div className="flex items-center space-x-4">
               <div className="text-right mr-4">
-                <div className="text-sm font-semibold text-gray-900">{user?.display_name || user?.displayName || user?.email?.split('@')[0] || 'User'}</div>
+                <div className="text-sm font-semibold text-white">{user?.display_name || user?.displayName || user?.email?.split('@')[0] || 'User'}</div>
                 <div className="text-xs text-gray-500">{user?.email ? user.email.replace(/^(.{2})(.*)(@.*)$/, (_, a, b, c) => a + '\u2022'.repeat(Math.min(b.length, 5)) + c) : ''}</div>
               </div>
               <button
                 onClick={onLogout}
-                className="flex items-center space-x-2 px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                className="flex items-center space-x-2 px-4 py-2 text-gray-400 hover:text-white glass rounded-xl hover:border-red-500/30 transition-all"
               >
                 <LogOut className="w-5 h-5" />
                 <span>Logout</span>
@@ -272,12 +277,12 @@ const Dashboard = ({ user, onLogout }) => {
           {/* Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             {/* Skills List */}
-            <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
+            <div className="glass-card glass-glow p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-bold text-gray-900">My Skills</h2>
+                <h2 className="text-lg font-bold text-white">My Skills</h2>
                 <button 
                   onClick={() => setShowAddSkill(true)}
-                  className="w-8 h-8 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center justify-center transition-colors shadow-md hover:shadow-lg"
+                  className="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-600 hover:from-primary-400 hover:to-primary-500 text-white rounded-lg flex items-center justify-center transition-all shadow-lg shadow-primary-500/30 hover:shadow-primary-500/50"
                   title="Add New Skill"
                 >
                   <Plus className="w-5 h-5" />
@@ -286,7 +291,7 @@ const Dashboard = ({ user, onLogout }) => {
 
               {skills.length === 0 ? (
                 <div className="text-center py-8">
-                  <p className="text-gray-500 text-sm mb-4">No skills yet</p>
+                  <p className="text-gray-400 text-sm mb-4">No skills yet</p>
                   <button
                     onClick={() => setShowAddSkill(true)}
                     className="btn-primary text-sm"
@@ -311,12 +316,12 @@ const Dashboard = ({ user, onLogout }) => {
             </div>
 
             {/* Quick Actions */}
-            <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
-              <h3 className="text-sm font-semibold text-gray-700 mb-4">Quick Actions</h3>
+            <div className="glass-card glass-glow p-6">
+              <h3 className="text-sm font-semibold text-gray-400 mb-4 uppercase tracking-wider">Quick Actions</h3>
               <div className="space-y-2">
                 <button
                   onClick={() => setShowSessionLogger(true)}
-                  className="w-full btn-primary text-sm py-2 shadow-md hover:shadow-lg"
+                  className="w-full btn-primary text-sm py-2"
                 >
                   <Plus className="w-4 h-4 inline mr-2" />
                   Log Session
@@ -324,7 +329,7 @@ const Dashboard = ({ user, onLogout }) => {
                 <button
                   onClick={() => { if (selectedSkill) setActiveView('capsule') }}
                   disabled={!selectedSkill}
-                  className="w-full btn-secondary text-sm py-2 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full btn-secondary text-sm py-2 disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <Share2 className="w-4 h-4 inline mr-2" />
                   Share Capsule
@@ -333,25 +338,25 @@ const Dashboard = ({ user, onLogout }) => {
             </div>
 
             {/* GitHub Integration */}
-            <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
-              <h3 className="text-sm font-semibold text-gray-700 mb-4">GitHub Integration</h3>
+            <div className="glass-card glass-glow p-6">
+              <h3 className="text-sm font-semibold text-gray-400 mb-4 uppercase tracking-wider">GitHub Integration</h3>
               {githubConnected ? (
                 <div className="space-y-3">
-                  <div className="text-sm text-green-700 bg-green-50 p-3 rounded-lg">
+                  <div className="text-sm text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-xl">
                     <div className="flex items-center space-x-2 mb-1">
                       <Github className="w-4 h-4" />
                       <span className="font-medium">Connected</span>
                     </div>
                     {githubLogin && (
-                      <div className="text-xs text-green-600">@{githubLogin}</div>
+                      <div className="text-xs text-emerald-400">@{githubLogin}</div>
                     )}
-                    <div className="text-xs text-green-600 mt-1">
+                    <div className="text-xs text-emerald-400/70 mt-1">
                       {availableRepos.length} repositories available
                     </div>
                   </div>
                   <button
                     onClick={() => setShowGitHubConnect(true)}
-                    className="w-full text-sm py-2 text-gray-600 hover:text-gray-900 transition-colors"
+                    className="w-full text-sm py-2 text-gray-500 hover:text-white transition-colors"
                   >
                     Manage / Disconnect
                   </button>
@@ -359,13 +364,13 @@ const Dashboard = ({ user, onLogout }) => {
               ) : (
                 <button
                   onClick={() => setShowGitHubConnect(true)}
-                  className="w-full flex items-center justify-center space-x-2 bg-gray-900 text-white py-2.5 rounded-lg hover:bg-gray-800 transition-colors text-sm shadow-md hover:shadow-lg"
+                  className="w-full flex items-center justify-center space-x-2 bg-white/5 border border-white/10 text-white py-2.5 rounded-xl hover:bg-white/10 transition-all text-sm"
                 >
                   <Github className="w-4 h-4" />
                   <span>Connect GitHub</span>
                 </button>
               )}
-              <p className="text-xs text-gray-500 mt-3">
+              <p className="text-xs text-gray-600 mt-3">
                 Link repos to attach code as proof of work
               </p>
             </div>
@@ -379,16 +384,16 @@ const Dashboard = ({ user, onLogout }) => {
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white rounded-2xl p-12 shadow-lg border border-gray-100 text-center"
+                className="glass-card glass-glow p-12 text-center"
               >
-                <div className="w-20 h-20 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <TrendingUp className="w-10 h-10 text-primary-600" />
+                <div className="w-20 h-20 bg-primary-500/10 border border-primary-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                  <TrendingUp className="w-10 h-10 text-primary-400" />
                 </div>
-                <h2 className="text-3xl font-bold text-gray-900 mb-3">
+                <h2 className="text-3xl font-bold text-white mb-3">
                   Welcome, {user?.display_name || user?.displayName || user?.email?.split('@')[0]}! 🎉
                 </h2>
-                <p className="text-gray-500 text-lg mb-2">Your skill ledger is empty — and that's a great starting point.</p>
-                <p className="text-gray-400 mb-8 max-w-md mx-auto">
+                <p className="text-gray-400 text-lg mb-2">Your skill ledger is empty — and that's a great starting point.</p>
+                <p className="text-gray-500 mb-8 max-w-md mx-auto">
                   Add your first skill to begin tracking your learning journey with verified, timestamped proof of your progress.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -406,10 +411,10 @@ const Dashboard = ({ user, onLogout }) => {
                     { emoji: '📝', label: 'Log sessions', desc: 'Record what you learn each day' },
                     { emoji: '📈', label: 'Track progress', desc: 'Watch your score grow over time' },
                   ].map(step => (
-                    <div key={step.label} className="p-4 bg-gray-50 rounded-xl">
+                    <div key={step.label} className="p-4 glass rounded-xl">
                       <div className="text-3xl mb-2">{step.emoji}</div>
-                      <div className="font-semibold text-gray-800 text-sm">{step.label}</div>
-                      <div className="text-gray-400 text-xs mt-1">{step.desc}</div>
+                      <div className="font-semibold text-white text-sm">{step.label}</div>
+                      <div className="text-gray-500 text-xs mt-1">{step.desc}</div>
                     </div>
                   ))}
                 </div>
@@ -419,13 +424,13 @@ const Dashboard = ({ user, onLogout }) => {
             {selectedSkill && (
               <>
                 {/* Skill Header */}
-                <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
+                <div className="glass-card glass-glow p-6">
                   <div className="flex items-start justify-between mb-4">
                     <div>
-                      <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                      <h1 className="text-3xl font-bold text-white mb-2">
                         {selectedSkill.name}
                       </h1>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-400">
                         <span className="flex items-center">
                           <Calendar className="w-4 h-4 mr-1" />
                           Started {formatDate(selectedSkill.createdAt || selectedSkill.created_at)}
@@ -485,7 +490,7 @@ const Dashboard = ({ user, onLogout }) => {
                   </div>
 
                   {/* View Tabs */}
-                  <div className="flex space-x-2 border-t pt-4">
+                  <div className="flex space-x-2 border-t border-white/5 pt-4">
                     {[
                       { id: 'overview', label: 'Overview', icon: Eye },
                       { id: 'timeline', label: 'Timeline', icon: TrendingUp },
@@ -496,10 +501,10 @@ const Dashboard = ({ user, onLogout }) => {
                       <button
                         key={tab.id}
                         onClick={() => setActiveView(tab.id)}
-                        className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-medium transition-all ${
+                        className={`flex items-center space-x-2 px-4 py-2 rounded-xl font-medium transition-all ${
                           activeView === tab.id
-                            ? 'bg-primary-600 text-white'
-                            : 'text-gray-600 hover:bg-gray-100'
+                            ? 'bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-lg shadow-primary-500/30'
+                            : 'text-gray-400 hover:text-white hover:bg-white/5'
                         }`}
                       >
                         <tab.icon className="w-4 h-4" />
@@ -514,34 +519,34 @@ const Dashboard = ({ user, onLogout }) => {
                   <div className="space-y-6">
                     {/* Stats Grid */}
                     <div className="grid md:grid-cols-3 gap-4">
-                      <div className="bg-white rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border border-gray-100 hover:scale-105">
+                      <div className="glass-card glass-glow p-6 hover:scale-[1.02] transition-all duration-300">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-gray-600 text-sm">Consistency</span>
-                          <TrendingUp className="w-5 h-5 text-green-600" />
+                          <span className="text-gray-400 text-sm">Consistency</span>
+                          <TrendingUp className="w-5 h-5 text-emerald-400" />
                         </div>
-                        <div className="text-3xl font-bold text-gray-900 mb-1">
+                        <div className="text-3xl font-bold text-white mb-1">
                           {selectedSkill.consistencyScore}%
                         </div>
                         <div className="text-xs text-gray-500">Last 30 days</div>
                       </div>
 
-                      <div className="bg-white rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border border-gray-100 hover:scale-105">
+                      <div className="glass-card glass-glow p-6 hover:scale-[1.02] transition-all duration-300">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-gray-600 text-sm">Total Sessions</span>
-                          <FileText className="w-5 h-5 text-blue-600" />
+                          <span className="text-gray-400 text-sm">Total Sessions</span>
+                          <FileText className="w-5 h-5 text-sky-400" />
                         </div>
-                        <div className="text-3xl font-bold text-gray-900 mb-1">
+                        <div className="text-3xl font-bold text-white mb-1">
                           {selectedSkill.totalSessions}
                         </div>
                         <div className="text-xs text-gray-500">All time</div>
                       </div>
 
-                      <div className="bg-white rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border border-gray-100 hover:scale-105">
+                      <div className="glass-card glass-glow p-6 hover:scale-[1.02] transition-all duration-300">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-gray-600 text-sm">Time Invested</span>
-                          <Clock className="w-5 h-5 text-purple-600" />
+                          <span className="text-gray-400 text-sm">Time Invested</span>
+                          <Clock className="w-5 h-5 text-violet-400" />
                         </div>
-                        <div className="text-3xl font-bold text-gray-900 mb-1">
+                        <div className="text-3xl font-bold text-white mb-1">
                           {selectedSkill.totalHours}h
                         </div>
                         <div className="text-xs text-gray-500">Cumulative</div>
@@ -549,9 +554,9 @@ const Dashboard = ({ user, onLogout }) => {
                     </div>
 
                     {/* Recent Sessions */}
-                    <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
+                    <div className="glass-card glass-glow p-6">
                       <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-xl font-bold text-gray-900">Recent Sessions</h3>
+                        <h3 className="text-xl font-bold text-white">Recent Sessions</h3>
                         {sessions.length > 0 && (
                           <button
                             onClick={() => setActiveView('timeline')}
@@ -564,8 +569,8 @@ const Dashboard = ({ user, onLogout }) => {
                       </div>
                       {sessions.length === 0 ? (
                         <div className="text-center py-12">
-                          <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                          <p className="text-gray-500 mb-4">No sessions logged yet</p>
+                          <FileText className="w-12 h-12 text-gray-600 mx-auto mb-3" />
+                          <p className="text-gray-400 mb-4">No sessions logged yet</p>
                           <button
                             onClick={() => setShowSessionLogger(true)}
                             className="btn-primary text-sm"
@@ -585,13 +590,13 @@ const Dashboard = ({ user, onLogout }) => {
                               initial={{ opacity: 0, y: 10 }}
                               animate={{ opacity: 1, y: 0 }}
                               onClick={() => setSelectedSession(session)}
-                              className="w-full text-left border border-gray-200 rounded-lg p-4 hover:shadow-lg hover:border-primary-300 transition-all bg-white shadow-sm group"
+                              className="w-full text-left glass rounded-xl p-4 hover:bg-white/10 hover:border-primary-500/30 transition-all group"
                             >
                               <div className="flex items-center justify-between">
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center space-x-2 mb-1">
                                     <div className={`w-2 h-2 rounded-full ${getPhaseColor(session.phase)}`} />
-                                    <h4 className="font-semibold text-gray-900 truncate">{session.topic}</h4>
+                                    <h4 className="font-semibold text-white truncate">{session.topic}</h4>
                                     {session.difficulty && (
                                       <span className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${
                                         session.difficulty === 'easy' ? 'bg-green-100 text-green-700' :
@@ -604,7 +609,7 @@ const Dashboard = ({ user, onLogout }) => {
                                     )}
                                   </div>
                                   {session.notes && (
-                                    <p className="text-sm text-gray-600 mb-2 line-clamp-2">
+                                    <p className="text-sm text-gray-400 mb-2 line-clamp-2">
                                       {session.notes.length > 100 ? `${session.notes.substring(0, 100)}...` : session.notes}
                                     </p>
                                   )}
@@ -615,14 +620,14 @@ const Dashboard = ({ user, onLogout }) => {
                                     </span>
                                     <span>{formatDate(session.clientTs)}</span>
                                     {session.proofOfWork && session.proofOfWork.length > 0 && (
-                                      <span className="flex items-center text-primary-600">
+                                      <span className="flex items-center text-primary-400">
                                         <Paperclip className="w-3 h-3 mr-1" />
                                         {session.proofOfWork.length} files
                                       </span>
                                     )}
                                   </div>
                                 </div>
-                                <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-primary-600 flex-shrink-0 transition-colors" />
+                                <ChevronRight className="w-5 h-5 text-gray-600 group-hover:text-primary-400 flex-shrink-0 transition-colors" />
                               </div>
                             </motion.button>
                           ))}

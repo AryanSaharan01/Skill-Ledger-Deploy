@@ -41,27 +41,27 @@ const SkillCard = ({ skill, isSelected, onClick, onDelete }) => {
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         onClick={onClick}
-        className={`w-full text-left p-4 rounded-lg transition-all ${
+        className={`w-full text-left p-4 rounded-xl transition-all ${
           isSelected
-            ? 'bg-primary-50 border-2 border-primary-600 shadow-lg'
-            : 'bg-white border-2 border-gray-200 hover:border-primary-300 shadow-md hover:shadow-lg'
+            ? 'bg-primary-500/10 border border-primary-500/40 shadow-lg shadow-primary-500/10'
+            : 'glass hover:border-primary-500/20'
         }`}
       >
         <div className="flex items-start justify-between mb-2">
           <div className="flex items-center space-x-2 flex-1 min-w-0">
             {skill.category === 'coding' ? (
-              <Code className="w-5 h-5 text-primary-600 flex-shrink-0" />
+              <Code className="w-5 h-5 text-primary-400 flex-shrink-0" />
             ) : (
-              <FileText className="w-5 h-5 text-purple-600 flex-shrink-0" />
+              <FileText className="w-5 h-5 text-violet-400 flex-shrink-0" />
             )}
-            <h3 className="font-semibold text-gray-900 text-sm truncate">{skill.name}</h3>
+            <h3 className="font-semibold text-white text-sm truncate">{skill.name}</h3>
           </div>
           <div className={`${bg} ${color} px-2 py-1 rounded text-xs font-bold flex-shrink-0 ml-1`}>
             {skill.score}
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-xs text-gray-600">
+        <div className="flex items-center justify-between text-xs text-gray-400">
           <span>{skill.totalSessions ?? skill.total_sessions ?? 0} sessions</span>
           <span>{skill.totalHours ?? 0}h</span>
         </div>
@@ -77,7 +77,7 @@ const SkillCard = ({ skill, isSelected, onClick, onDelete }) => {
         <button
           onClick={handleDeleteClick}
           title="Delete skill"
-          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 p-1 rounded text-gray-300 hover:text-red-500 hover:bg-red-50 transition-all"
+          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 p-1 rounded text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>
@@ -91,16 +91,16 @@ const SkillCard = ({ skill, isSelected, onClick, onDelete }) => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             onClick={(e) => e.stopPropagation()}
-            className="absolute inset-0 bg-white border-2 border-red-300 rounded-lg p-3 z-10 flex flex-col justify-between shadow-xl"
+            className="absolute inset-0 glass border border-red-500/30 rounded-xl p-3 z-10 flex flex-col justify-between"
           >
             <div className="flex items-start space-x-2">
-              <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-gray-800 font-medium">
-                Delete <span className="font-bold text-red-600">"{skill.name}"</span>? This cannot be undone.
+              <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-gray-200 font-medium">
+                Delete <span className="font-bold text-red-400">"{skill.name}"</span>? This cannot be undone.
               </p>
             </div>
             {error && (
-              <p className="text-xs text-red-600 mt-1">{error}</p>
+              <p className="text-xs text-red-400 mt-1">{error}</p>
             )}
             <div className="flex space-x-2 mt-2">
               <button
@@ -113,7 +113,7 @@ const SkillCard = ({ skill, isSelected, onClick, onDelete }) => {
               </button>
               <button
                 onClick={handleCancelDelete}
-                className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs py-1.5 rounded-md transition-colors"
+                className="flex-1 bg-white/5 hover:bg-white/10 text-gray-300 text-xs py-1.5 rounded-md transition-colors"
               >
                 Cancel
               </button>

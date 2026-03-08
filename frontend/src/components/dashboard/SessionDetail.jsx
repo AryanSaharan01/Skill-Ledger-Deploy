@@ -27,11 +27,11 @@ const SessionDetail = ({ onClose, session }) => {
 
   const getDifficultyStyle = (difficulty) => {
     switch (difficulty) {
-      case 'easy': return 'bg-green-100 text-green-700 border-green-300'
-      case 'medium': return 'bg-yellow-100 text-yellow-700 border-yellow-300'
-      case 'hard': return 'bg-orange-100 text-orange-700 border-orange-300'
-      case 'expert': return 'bg-red-100 text-red-700 border-red-300'
-      default: return 'bg-gray-100 text-gray-700 border-gray-300'
+      case 'easy': return 'bg-green-500/10 text-green-400 border-green-500/30'
+      case 'medium': return 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30'
+      case 'hard': return 'bg-orange-500/10 text-orange-400 border-orange-500/30'
+      case 'expert': return 'bg-red-500/10 text-red-400 border-red-500/30'
+      default: return 'bg-white/5 text-gray-400 border-white/10'
     }
   }
 
@@ -98,10 +98,10 @@ const SessionDetail = ({ onClose, session }) => {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 20 }}
           onClick={(e) => e.stopPropagation()}
-          className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden shadow-2xl border border-gray-100 flex flex-col"
+          className="glass-card glass-glow rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden shadow-2xl flex flex-col"
         >
           {/* Header */}
-          <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-primary-50 to-purple-50">
+          <div className="p-6 border-b border-white/10 bg-gradient-to-r from-primary-500/10 to-purple-500/10">
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <div className="flex items-center space-x-3 mb-2">
@@ -114,8 +114,8 @@ const SessionDetail = ({ onClose, session }) => {
                     </span>
                   )}
                 </div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">{session.topic}</h2>
-                <div className="flex items-center space-x-4 text-sm text-gray-600">
+                <h2 className="text-2xl font-bold text-white mb-2">{session.topic}</h2>
+                <div className="flex items-center space-x-4 text-sm text-gray-400">
                   <span className="flex items-center">
                     <Calendar className="w-4 h-4 mr-1.5" />
                     {formatDate(session.client_ts || session.clientTs)}
@@ -134,7 +134,7 @@ const SessionDetail = ({ onClose, session }) => {
               </div>
               <button
                 onClick={onClose}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-1"
+                className="text-gray-500 hover:text-white transition-colors p-1"
               >
                 <X className="w-6 h-6" />
               </button>
@@ -145,11 +145,11 @@ const SessionDetail = ({ onClose, session }) => {
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {/* Notes Section */}
             <div>
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">
+              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
                 Session Notes
               </h3>
-              <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-                <p className="text-gray-800 leading-relaxed whitespace-pre-wrap">
+              <div className="glass rounded-xl p-4">
+                <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">
                   {session.notes}
                 </p>
               </div>
@@ -158,7 +158,7 @@ const SessionDetail = ({ onClose, session }) => {
             {/* Proof of Work Section - Enhanced */}
             {proofFiles.length > 0 && (
               <div>
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
                   Proof of Work ({proofFiles.length} files)
                 </h3>
                 
@@ -166,24 +166,24 @@ const SessionDetail = ({ onClose, session }) => {
                 {githubFiles.length > 0 && (
                   <div className="mb-4">
                     <div className="flex items-center space-x-2 mb-2">
-                      <Github className="w-4 h-4 text-gray-600" />
-                      <span className="text-sm font-medium text-gray-700">GitHub Files</span>
+                      <Github className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm font-medium text-gray-300">GitHub Files</span>
                     </div>
                     <div className="grid gap-2">
                       {githubFiles.map((file, index) => (
                         <button
                           key={index}
                           onClick={() => handleFileClick(file)}
-                          className={`flex items-center justify-between p-3 bg-white border rounded-lg hover:shadow-md transition-all text-left ${
+                          className={`flex items-center justify-between p-3 glass border rounded-lg hover:shadow-md transition-all text-left ${
                             selectedFile?.path === file.path 
-                              ? 'border-primary-500 bg-primary-50 ring-2 ring-primary-200' 
-                              : 'border-gray-200 hover:border-primary-300'
+                              ? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/20' 
+                              : 'border-white/10 hover:border-primary-500/30'
                           }`}
                         >
                           <div className="flex items-center space-x-3">
                             <FileCode className="w-5 h-5 text-blue-600" />
                             <div>
-                              <p className="font-medium text-gray-900">{file.name || file.path.split('/').pop()}</p>
+                              <p className="font-medium text-white">{file.name || file.path.split('/').pop()}</p>
                               <p className="text-xs text-gray-500">{file.path}</p>
                             </div>
                           </div>
@@ -293,14 +293,14 @@ const SessionDetail = ({ onClose, session }) => {
                 {uploadedFiles.length > 0 && (
                   <div>
                     <div className="flex items-center space-x-2 mb-2">
-                      <FileText className="w-4 h-4 text-gray-600" />
-                      <span className="text-sm font-medium text-gray-700">Uploaded Files</span>
+                      <FileText className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm font-medium text-gray-300">Uploaded Files</span>
                     </div>
                     <div className="grid gap-2">
                       {uploadedFiles.map((file, index) => (
                         <div
                           key={index}
-                          className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg"
+                          className="flex items-center justify-between p-3 glass border border-white/10 rounded-lg"
                         >
                           <div className="flex items-center space-x-3">
                             {file.fileType?.startsWith('image/') ? (
@@ -309,7 +309,7 @@ const SessionDetail = ({ onClose, session }) => {
                               <FileText className="w-5 h-5 text-red-600" />
                             )}
                             <div>
-                              <p className="font-medium text-gray-900">{file.name}</p>
+                              <p className="font-medium text-white">{file.name}</p>
                               <p className="text-xs text-gray-500">{file.fileType || 'document'}</p>
                             </div>
                           </div>
@@ -326,56 +326,56 @@ const SessionDetail = ({ onClose, session }) => {
 
             {/* Verification Section */}
             <div>
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">
+              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
                 Blockchain Verification
               </h3>
-              <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-4 border border-green-200">
+              <div className="glass rounded-xl p-4 border border-emerald-500/20">
                 <div className="flex items-start space-x-3 mb-4">
-                  <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                    <Shield className="w-5 h-5 text-green-600" />
+                  <div className="w-10 h-10 bg-emerald-500/10 border border-emerald-500/20 rounded-full flex items-center justify-center">
+                    <Shield className="w-5 h-5 text-emerald-400" />
                   </div>
                   <div>
-                    <h4 className="font-semibold text-green-900">Verified & Immutable</h4>
-                    <p className="text-sm text-green-700">This session is cryptographically secured</p>
+                    <h4 className="font-semibold text-emerald-400">Verified & Immutable</h4>
+                    <p className="text-sm text-emerald-400/70">This session is cryptographically secured</p>
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between py-2 border-b border-green-200">
-                    <span className="text-sm text-gray-600 flex items-center">
+                  <div className="flex items-center justify-between py-2 border-b border-white/5">
+                    <span className="text-sm text-gray-400 flex items-center">
                       <Hash className="w-4 h-4 mr-2" />
                       Entry Hash
                     </span>
-                    <code className="text-xs bg-white px-2 py-1 rounded font-mono text-gray-700">
+                    <code className="text-xs bg-white/5 px-2 py-1 rounded font-mono text-gray-300">
                       {(session.entry_hash || session.entryHash)?.substring(0, 24)}...
                     </code>
                   </div>
 
-                  <div className="flex items-center justify-between py-2 border-b border-green-200">
-                    <span className="text-sm text-gray-600 flex items-center">
+                  <div className="flex items-center justify-between py-2 border-b border-white/5">
+                    <span className="text-sm text-gray-400 flex items-center">
                       <Hash className="w-4 h-4 mr-2" />
                       Content Hash
                     </span>
-                    <code className="text-xs bg-white px-2 py-1 rounded font-mono text-gray-700">
+                    <code className="text-xs bg-white/5 px-2 py-1 rounded font-mono text-gray-300">
                       {(session.content_hash || session.contentHash)?.substring(0, 24)}...
                     </code>
                   </div>
 
                   {(session.prev_hash || session.prevHash) && (
                     <div className="flex items-center justify-between py-2">
-                      <span className="text-sm text-gray-600 flex items-center">
+                      <span className="text-sm text-gray-400 flex items-center">
                         <Link2 className="w-4 h-4 mr-2" />
                         Previous Hash
                       </span>
-                      <code className="text-xs bg-white px-2 py-1 rounded font-mono text-gray-700">
+                      <code className="text-xs bg-white/5 px-2 py-1 rounded font-mono text-gray-300">
                         {(session.prev_hash || session.prevHash).substring(0, 24)}...
                       </code>
                     </div>
                   )}
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-green-200">
-                  <p className="text-xs text-green-700">
+                <div className="mt-4 pt-3 border-t border-white/5">
+                  <p className="text-xs text-emerald-400/70">
                     <Lock className="w-3 h-3 inline mr-1" />
                     Logged on {new Date(session.server_ts || session.serverTs || session.client_ts || session.clientTs).toLocaleString()}
                   </p>
@@ -385,7 +385,7 @@ const SessionDetail = ({ onClose, session }) => {
           </div>
 
           {/* Footer */}
-          <div className="p-4 border-t border-gray-200 bg-gray-50">
+          <div className="p-4 border-t border-white/10 glass">
             <button
               onClick={onClose}
               className="w-full btn-secondary"

@@ -7,12 +7,12 @@ const ActivityHeatmap = ({ data }) => {
   const [hoveredDay, setHoveredDay] = useState(null)
 
   const getColor = (count) => {
-    if (count === 0) return 'bg-gray-100'
-    if (count === 1) return 'bg-emerald-200'
-    if (count === 2) return 'bg-emerald-400'
-    if (count === 3) return 'bg-emerald-600'
-    if (count >= 4) return 'bg-emerald-800'
-    return 'bg-gray-100'
+    if (count === 0) return 'bg-white/5'
+    if (count === 1) return 'bg-emerald-500/30'
+    if (count === 2) return 'bg-emerald-500/50'
+    if (count === 3) return 'bg-emerald-500/70'
+    if (count >= 4) return 'bg-emerald-500'
+    return 'bg-white/5'
   }
 
   const getTotalSessions = () => {
@@ -53,39 +53,39 @@ const ActivityHeatmap = ({ data }) => {
     <div className="space-y-6">
       {/* Stats */}
       <div className="grid md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border border-gray-100">
+        <div className="glass-card glass-glow rounded-xl p-6">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-gray-600 text-sm">Total Sessions</span>
-            <Calendar className="w-5 h-5 text-blue-600" />
+            <span className="text-gray-400 text-sm">Total Sessions</span>
+            <Calendar className="w-5 h-5 text-blue-400" />
           </div>
-          <div className="text-3xl font-bold text-gray-900">{getTotalSessions()}</div>
+          <div className="text-3xl font-bold text-white">{getTotalSessions()}</div>
           <div className="text-xs text-gray-500">Last 13 weeks</div>
         </div>
 
-        <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border border-orange-100">
+        <div className="glass-card glass-glow rounded-xl p-6 border-orange-500/20">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-gray-700 text-sm font-medium">Current Streak</span>
-            <Flame className="w-5 h-5 text-orange-500" />
+            <span className="text-gray-300 text-sm font-medium">Current Streak</span>
+            <Flame className="w-5 h-5 text-orange-400" />
           </div>
-          <div className="text-3xl font-bold text-orange-600">{getStreak()}</div>
-          <div className="text-xs text-gray-600">Days in a row 🔥</div>
+          <div className="text-3xl font-bold text-orange-400">{getStreak()}</div>
+          <div className="text-xs text-gray-400">Days in a row 🔥</div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border border-gray-100">
+        <div className="glass-card glass-glow rounded-xl p-6">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-gray-600 text-sm">Best Streak</span>
-            <Target className="w-5 h-5 text-purple-600" />
+            <span className="text-gray-400 text-sm">Best Streak</span>
+            <Target className="w-5 h-5 text-purple-400" />
           </div>
-          <div className="text-3xl font-bold text-gray-900">{getBestStreak()}</div>
+          <div className="text-3xl font-bold text-white">{getBestStreak()}</div>
           <div className="text-xs text-gray-500">Personal best</div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border border-gray-100">
+        <div className="glass-card glass-glow rounded-xl p-6">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-gray-600 text-sm">Avg per Week</span>
-            <TrendingUp className="w-5 h-5 text-emerald-600" />
+            <span className="text-gray-400 text-sm">Avg per Week</span>
+            <TrendingUp className="w-5 h-5 text-emerald-400" />
           </div>
-          <div className="text-3xl font-bold text-gray-900">
+          <div className="text-3xl font-bold text-white">
             {Math.round(getTotalSessions() / 13)}
           </div>
           <div className="text-xs text-gray-500">Sessions</div>
@@ -93,8 +93,8 @@ const ActivityHeatmap = ({ data }) => {
       </div>
 
       {/* Horizontal Heatmap */}
-      <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
-        <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center justify-between">
+      <div className="glass-card glass-glow rounded-xl p-6">
+        <h3 className="text-xl font-bold text-white mb-6 flex items-center justify-between">
           <span>Activity Heatmap - Last 13 Weeks</span>
           <div className="flex items-center space-x-2">
             <span className="text-xs text-gray-500">Less</span>
@@ -134,7 +134,7 @@ const ActivityHeatmap = ({ data }) => {
             {/* Heatmap grid - Horizontal */}
             {weekDays.map((dayName, dayIndex) => (
               <div key={dayName} className="flex items-center mb-1">
-                <div className="w-16 text-xs text-gray-600 font-medium flex-shrink-0">
+                <div className="w-16 text-xs text-gray-400 font-medium flex-shrink-0">
                   {dayName}
                 </div>
                 <div className="flex space-x-1 flex-1">
@@ -166,7 +166,7 @@ const ActivityHeatmap = ({ data }) => {
                         )}
                       </motion.div>
                     ) : (
-                      <div key={`${weekIndex}-${dayIndex}`} className="w-3 h-3 bg-gray-100 rounded-sm" />
+                      <div key={`${weekIndex}-${dayIndex}`} className="w-3 h-3 bg-white/5 rounded-sm" />
                     )
                   })}
                 </div>
@@ -176,27 +176,27 @@ const ActivityHeatmap = ({ data }) => {
         </div>
 
         {/* Additional insights */}
-        <div className="mt-6 pt-6 border-t border-gray-200 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+        <div className="mt-6 pt-6 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
           <div>
-            <div className="text-2xl font-bold text-blue-600">
+            <div className="text-2xl font-bold text-blue-400">
               {data.flat().filter(d => d.count > 0).length}
             </div>
             <div className="text-xs text-gray-500">Active Days</div>
           </div>
           <div>
-            <div className="text-2xl font-bold text-emerald-600">
+            <div className="text-2xl font-bold text-emerald-400">
               {Math.round((data.flat().filter(d => d.count > 0).length / (13 * 7)) * 100)}%
             </div>
             <div className="text-xs text-gray-500">Consistency</div>
           </div>
           <div>
-            <div className="text-2xl font-bold text-purple-600">
+            <div className="text-2xl font-bold text-purple-400">
               {Math.max(...data.flat().map(d => d.count))}
             </div>
             <div className="text-xs text-gray-500">Max in a Day</div>
           </div>
           <div>
-            <div className="text-2xl font-bold text-orange-600">
+            <div className="text-2xl font-bold text-orange-400">
               {data.flat().filter(d => d.count >= 2).length}
             </div>
             <div className="text-xs text-gray-500">Multi-session Days</div>

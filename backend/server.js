@@ -20,9 +20,11 @@ app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
 // CORS
 app.use(cors({
-  origin: [process.env.APP_URL || 'http://localhost:5173'],
+  // origin: [process.env.APP_URL || 'http://localhost:5173'],
+  origin: [process.env.APP_URL || 'https://skillledger.vercel.app'],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
 // Body parsing

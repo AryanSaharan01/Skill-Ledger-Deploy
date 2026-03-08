@@ -162,15 +162,15 @@ const GitHubConnect = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 20 }}
           onClick={e => e.stopPropagation()}
-          className="bg-white rounded-2xl p-6 max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-gray-100"
+          className="glass-card glass-glow rounded-2xl p-6 max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl"
         >
           {/* Header */}
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center space-x-3">
-              <Github className="w-7 h-7 text-gray-900" />
-              <h2 className="text-xl font-bold text-gray-900">GitHub Integration</h2>
+              <Github className="w-7 h-7 text-white" />
+              <h2 className="text-xl font-bold text-white">GitHub Integration</h2>
             </div>
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+            <button onClick={onClose} className="text-gray-500 hover:text-white transition-colors">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -181,7 +181,7 @@ const GitHubConnect = ({
               <motion.div
                 initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="flex items-start space-x-2 bg-red-50 border border-red-200 rounded-lg p-3 mb-4 text-red-700 text-sm"
+                className="flex items-start space-x-2 bg-red-500/10 border border-red-500/20 rounded-lg p-3 mb-4 text-red-400 text-sm"
               >
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <span>{blockedError || error}</span>
@@ -192,11 +192,11 @@ const GitHubConnect = ({
           {/* ── Connect step ────────────────────────────────── */}
           {step === 'connect' && (
             <div className="text-center py-8">
-              <div className="w-20 h-20 bg-gray-900 rounded-full flex items-center justify-center mx-auto mb-5">
+              <div className="w-20 h-20 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-5">
                 <Github className="w-10 h-10 text-white" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Connect Your GitHub</h3>
-              <p className="text-gray-500 text-sm mb-6">
+              <h3 className="text-xl font-semibold text-white mb-2">Connect Your GitHub</h3>
+              <p className="text-gray-400 text-sm mb-6">
                 Link GitHub to browse repositories and attach code files as proof of work.
                 After connecting you choose which repositories to make available.
               </p>
@@ -205,7 +205,7 @@ const GitHubConnect = ({
                   ? <><Loader className="w-5 h-5 animate-spin" /><span>Redirecting…</span></>
                   : <><Github className="w-5 h-5" /><span>Authorize with GitHub</span></>}
               </button>
-              <p className="text-xs text-gray-400 mt-4">Read-only access to repositories. Disconnect any time.</p>
+              <p className="text-xs text-gray-500 mt-4">Read-only access to repositories. Disconnect any time.</p>
             </div>
           )}
 
@@ -213,21 +213,21 @@ const GitHubConnect = ({
           {step === 'manage' && (
             <div className="flex flex-col flex-1 min-h-0">
               {/* Connected badge */}
-              <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4 flex items-center space-x-3">
-                <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+              <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3 mb-4 flex items-center space-x-3">
+                <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0" />
                 <div>
-                  <p className="font-semibold text-green-900 text-sm">GitHub Connected</p>
-                  {githubLogin && <p className="text-xs text-green-700">@{githubLogin}</p>}
+                  <p className="font-semibold text-emerald-400 text-sm">GitHub Connected</p>
+                  {githubLogin && <p className="text-xs text-emerald-400/70">@{githubLogin}</p>}
                 </div>
               </div>
 
               {/* Title row */}
               <div className="flex items-center justify-between mb-2">
                 <div>
-                  <p className="font-medium text-gray-800 text-sm">Select Repositories</p>
+                  <p className="font-medium text-gray-300 text-sm">Select Repositories</p>
                   <p className="text-xs text-gray-500">{selectedCount} selected · available in skills &amp; sessions</p>
                 </div>
-                <button onClick={fetchAllRepos} disabled={reposLoading} className="text-gray-400 hover:text-gray-600 transition-colors" title="Refresh repos">
+                <button onClick={fetchAllRepos} disabled={reposLoading} className="text-gray-500 hover:text-white transition-colors" title="Refresh repos">
                   <RefreshCw className={`w-4 h-4 ${reposLoading ? 'animate-spin' : ''}`} />
                 </button>
               </div>
@@ -235,13 +235,13 @@ const GitHubConnect = ({
               {/* Search */}
               {allRepos.length > 5 && (
                 <div className="relative mb-3">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                   <input
                     type="text"
                     placeholder="Search repositories…"
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    className="w-full pl-8 pr-3 py-1.5 text-sm bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-white placeholder-gray-500"
                   />
                 </div>
               )}
@@ -265,11 +265,11 @@ const GitHubConnect = ({
                       key={repo.id}
                       onClick={() => toggleRepo(repo)}
                       className={`flex items-center space-x-3 p-3 rounded-xl border cursor-pointer transition-all select-none
-                        ${isSelected ? 'border-primary-400 bg-primary-50' : 'border-gray-200 bg-gray-50 hover:border-gray-300 hover:bg-gray-100'}`}
+                        ${isSelected ? 'border-primary-500/50 bg-primary-500/10' : 'border-white/10 bg-white/5 hover:border-white/20 hover:bg-white/10'}`}
                     >
                       {/* Checkbox */}
                       <div className={`w-5 h-5 rounded flex items-center justify-center flex-shrink-0 border-2 transition-colors
-                        ${isSelected ? 'bg-primary-600 border-primary-600' : 'border-gray-300 bg-white'}`}>
+                        ${isSelected ? 'bg-primary-600 border-primary-600' : 'border-white/20 bg-white/5'}`}>
                         {isSelected && (
                           <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -280,7 +280,7 @@ const GitHubConnect = ({
                       {/* Info */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center flex-wrap gap-1.5">
-                          <span className="font-medium text-gray-900 text-sm truncate">{repo.name}</span>
+                          <span className="font-medium text-white text-sm truncate">{repo.name}</span>
                           {repo.private && <span className="text-xs text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">private</span>}
                           {isLinked && (
                             <span className="flex items-center gap-0.5 text-xs text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">
@@ -305,7 +305,7 @@ const GitHubConnect = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={e => e.stopPropagation()}
-                        className="text-gray-400 hover:text-gray-600 flex-shrink-0 p-1"
+                        className="text-gray-500 hover:text-white flex-shrink-0 p-1"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
@@ -315,7 +315,7 @@ const GitHubConnect = ({
               </div>
 
               {/* Actions */}
-              <div className="space-y-2 pt-2 border-t border-gray-100">
+              <div className="space-y-2 pt-2 border-t border-white/10">
                 <button
                   onClick={handleSave}
                   disabled={saving || reposLoading || !hasChanges}
