@@ -34,11 +34,27 @@ const GitHubConnect = ({
   const [blockedError, setBlockedError] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
 
-  // Repos linked to skills — cannot be deselected
-  const linkedRepoNames = useMemo(
-    () => new Set(skills.filter(s => s.linked_repo_id).map(s => s.linked_repo_id)),
-    [skills]
-  )
+  // Repos linked to skills — cannot be deselected.
+  // linked_repo_id may be stored as "owner/repo" full_name OR a numeric GitHub repo id.
+  const isRepoLinked = useMemo(() => {
+    const linkedIds = skills
+      .filter(s => s.linked_repo_id)
+      .map(s => String(s.linked_repo_id))
+    const linkedNames = skills
+      .filter(s => s.linked_repo_name)
+      .map(s => s.linked_repo_name)
+    return (repo) =>
+      linkedIds.includes(repo.full_name) ||      // stored as full_name
+      linkedIds.includes(String(repo.id)) ||     // stored as numeric id
+      linkedNames.includes(repo.name)            // fallback by name
+  }, [skills])
+
+  const getLinkedSkillForRepo = (repo) =>
+    skills.find(s =>
+      s.linked_repo_id === repo.full_name ||
+      String(s.linked_repo_id) === String(repo.id) ||
+      s.linked_repo_name === repo.name
+    )
 
   useEffect(() => {
     if (githubConnected && step === 'manage' && allRepos.length === 0) {
@@ -71,10 +87,10 @@ const GitHubConnect = ({
     setBlockedError('')
     const isSelected = selectedIds.has(repo.full_name)
     if (isSelected) {
-      if (linkedRepoNames.has(repo.full_name)) {
-        const linkedSkill = skills.find(s => s.linked_repo_id === repo.full_name)
+      if (isRepoLinked(repo)) {
+        const linkedSkill = getLinkedSkillForRepo(repo)
         setBlockedError(
-          `"${repo.name}" is linked to skill "${linkedSkill?.name || 'a skill'}". Unlink it first to remove.`
+          `"${repo.name}" is linked to skill "${linkedSkill?.name || 'a skill'}". Unlink it from the skill first to remove.`
         )
         return
       }
@@ -99,7 +115,8 @@ const GitHubConnect = ({
   }
 
   const handleDisconnect = async () => {
-    if (linkedRepoNames.size > 0) {
+    const hasLinked = skills.some(s => s.linked_repo_id || s.linked_repo_name)
+    if (hasLinked) {
       setError('You have repositories linked to skills. Unlink them from your skills before disconnecting GitHub.')
       return
     }
@@ -242,7 +259,7 @@ const GitHubConnect = ({
                   </div>
                 ) : filteredRepos.map(repo => {
                   const isSelected = selectedIds.has(repo.full_name)
-                  const isLinked = linkedRepoNames.has(repo.full_name)
+                  const isLinked = isRepoLinked(repo)
                   return (
                     <div
                       key={repo.id}

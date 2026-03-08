@@ -4,17 +4,26 @@ const { success } = require('../utils/response');
 const { authenticate } = require('../middleware/auth');
 const xpService = require('../services/xp.service');
 
-// GET /api/analytics/heatmap?year=
+// GET /api/analytics/heatmap?year=&skillId=
 router.get('/heatmap', authenticate, async (req, res, next) => {
   try {
     const year = req.query.year || new Date().getFullYear();
+    const { skillId } = req.query;
+
+    const params = [req.user.id, year];
+    let skillFilter = '';
+    if (skillId) {
+      params.push(skillId);
+      skillFilter = `AND skill_id = $${params.length}`;
+    }
+
     const { rows } = await query(
       `SELECT DATE(client_ts) AS date, COUNT(*) AS count
        FROM sessions
-       WHERE user_id = $1 AND EXTRACT(YEAR FROM client_ts) = $2
+       WHERE user_id = $1 AND EXTRACT(YEAR FROM client_ts) = $2 ${skillFilter}
        GROUP BY DATE(client_ts)
        ORDER BY date`,
-      [req.user.id, year]
+      params
     );
 
     // Build 52-week grid (GitHub-style)

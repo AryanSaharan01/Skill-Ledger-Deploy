@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { Share2, Download, Copy, CheckCircle, ExternalLink, Lock, Shield, Linkedin, Award, Loader, AlertCircle } from 'lucide-react'
-import { generateCapsuleToken, generateCertificate } from '../../services/api'
+import { Share2, Download, Copy, CheckCircle, ExternalLink, Lock, Shield, Linkedin, Award, Loader, AlertCircle, Clock, Eye, History } from 'lucide-react'
+import { generateCapsuleToken, generateCertificate, getCapsuleHistory } from '../../services/api'
 import { formatDate, formatDuration } from '../../utils/helpers'
 
 const CapsuleExport = ({ skill, sessions }) => {
@@ -15,8 +15,36 @@ const CapsuleExport = ({ skill, sessions }) => {
   const [certLoading, setCertLoading] = useState(false)
   const [certError, setCertError] = useState('')
 
+  // Capsule history state
+  const [history, setHistory] = useState([])
+  const [historyLoading, setHistoryLoading] = useState(true)
+  const [copiedHistoryToken, setCopiedHistoryToken] = useState(null)
+
   // Ensure sessions is an array
   const safeSessions = Array.isArray(sessions) ? sessions : []
+
+  // Fetch capsule history on mount
+  useEffect(() => {
+    const fetchHistory = async () => {
+      setHistoryLoading(true)
+      try {
+        const data = await getCapsuleHistory(skill.id)
+        setHistory(data.history || [])
+      } catch (err) {
+        console.error('Failed to fetch capsule history:', err)
+      } finally {
+        setHistoryLoading(false)
+      }
+    }
+    if (skill?.id) fetchHistory()
+  }, [skill?.id])
+
+  const refreshHistory = async () => {
+    try {
+      const data = await getCapsuleHistory(skill.id)
+      setHistory(data.history || [])
+    } catch (_) { /* silently fail */ }
+  }
 
   const handleGenerateToken = async () => {
     setLoading(true)
@@ -24,6 +52,8 @@ const CapsuleExport = ({ skill, sessions }) => {
     try {
       const result = await generateCapsuleToken(skill.id)
       setShareToken(result)
+      // Refresh history to include the new link
+      await refreshHistory()
     } catch (err) {
       console.error('Failed to generate token:', err)
       setError(err.message || 'Failed to generate shareable link')
@@ -318,6 +348,120 @@ const CapsuleExport = ({ skill, sessions }) => {
               </button>
             </div>
           </motion.div>
+        )}
+      </div>
+
+      {/* LinkedIn Certificate Section */}
+      <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100">
+        <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
+          <History className="w-6 h-6 text-primary-600 mr-2" />
+          Previously Generated Links
+        </h3>
+
+        {historyLoading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader className="w-6 h-6 animate-spin text-primary-600 mr-2" />
+            <span className="text-gray-500">Loading history…</span>
+          </div>
+        ) : history.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            <Clock className="w-10 h-10 mx-auto mb-3 text-gray-300" />
+            <p>No capsule links generated yet.</p>
+            <p className="text-sm text-gray-400 mt-1">Generate your first shareable link above!</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-200 text-left text-gray-500 uppercase text-xs tracking-wider">
+                  <th className="pb-3 pr-4">Generated</th>
+                  <th className="pb-3 pr-4">Expires</th>
+                  <th className="pb-3 pr-4">Status</th>
+                  <th className="pb-3 pr-4">Views</th>
+                  <th className="pb-3 pr-4">Sessions</th>
+                  <th className="pb-3 pr-4">Hours</th>
+                  <th className="pb-3 pr-4">Score</th>
+                  <th className="pb-3"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {history.map((item) => {
+                  const isExpired = item.isExpired || new Date(item.expiresAt) < new Date()
+                  const isActive = item.isActive && !isExpired
+                  return (
+                    <tr key={item.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+                        {formatDate(item.createdAt)}
+                      </td>
+                      <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+                        {formatDate(item.expiresAt)}
+                      </td>
+                      <td className="py-3 pr-4 whitespace-nowrap">
+                        {isActive ? (
+                          <span className="inline-flex items-center space-x-1 text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">
+                            <CheckCircle className="w-3 h-3" />
+                            <span>Active</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center space-x-1 text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">
+                            <Clock className="w-3 h-3" />
+                            <span>Expired</span>
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4 text-gray-700">
+                        <span className="flex items-center space-x-1">
+                          <Eye className="w-3.5 h-3.5 text-gray-400" />
+                          <span>{item.viewCount || 0}</span>
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 text-gray-700">
+                        {item.totalSessionsSnapshot ?? '—'}
+                      </td>
+                      <td className="py-3 pr-4 text-gray-700">
+                        {item.totalHoursSnapshot != null ? `${parseFloat(item.totalHoursSnapshot).toFixed(1)}h` : '—'}
+                      </td>
+                      <td className="py-3 pr-4 text-gray-700 font-medium">
+                        {item.scoreSnapshot ?? '—'}
+                      </td>
+                      <td className="py-3">
+                        <div className="flex items-center space-x-2">
+                          {isActive && (
+                            <>
+                              <button
+                                onClick={() => {
+                                  navigator.clipboard.writeText(item.url)
+                                  setCopiedHistoryToken(item.token)
+                                  setTimeout(() => setCopiedHistoryToken(null), 2000)
+                                }}
+                                className="text-gray-400 hover:text-primary-600 transition-colors"
+                                title="Copy link"
+                              >
+                                {copiedHistoryToken === item.token ? (
+                                  <CheckCircle className="w-4 h-4 text-green-600" />
+                                ) : (
+                                  <Copy className="w-4 h-4" />
+                                )}
+                              </button>
+                              <a
+                                href={item.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-gray-400 hover:text-primary-600 transition-colors"
+                                title="Open capsule"
+                              >
+                                <ExternalLink className="w-4 h-4" />
+                              </a>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

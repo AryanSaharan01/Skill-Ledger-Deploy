@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import Landing from './pages/Landing'
 import Dashboard from './pages/Dashboard'
+import CapsuleView from './pages/CapsuleView'
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
@@ -35,7 +36,7 @@ function AppRoutes({ isAuthenticated, setIsAuthenticated, user, setUser }) {
 
   // Navigate to dashboard when user logs in; clear any stale cached data first
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !window.location.pathname.startsWith('/capsule/')) {
       // Clear old session cache so a newly logged-in user never sees someone else's data
       sessionStorage.removeItem('skillLedgerSkills')
       sessionStorage.removeItem('skillLedgerSessions')
@@ -59,6 +60,7 @@ function AppRoutes({ isAuthenticated, setIsAuthenticated, user, setUser }) {
   return (
     <Routes>
       <Route path="/" element={<Landing setIsAuthenticated={setIsAuthenticated} />} />
+      <Route path="/capsule/:token" element={<CapsuleView />} />
       <Route 
         path="/dashboard/*" 
         element={isAuthenticated ? <Dashboard user={user} onLogout={handleLogout} /> : <Navigate to="/" />} 

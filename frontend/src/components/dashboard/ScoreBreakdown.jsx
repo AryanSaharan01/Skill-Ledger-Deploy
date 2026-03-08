@@ -95,6 +95,8 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
 
   const colors = ['#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#ec4899']
   const totalWeightedScore = chartData.reduce((sum, item) => sum + item.weightedScore, 0)
+  // Use skill.score from DB as the authoritative score — it's the single source of truth
+  const displayScore = skill?.score ?? Math.round(totalWeightedScore)
 
   // Get consistency score safely
   const consistencyScore = data?.consistency?.score || skill?.consistencyScore || skill?.consistency_score || 0
@@ -110,12 +112,12 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
             className="inline-block"
           >
             <div className="text-7xl font-bold bg-gradient-to-r from-primary-600 to-purple-600 bg-clip-text text-transparent mb-3">
-              {Math.round(totalWeightedScore)}
+              {displayScore}
             </div>
             <div className="text-gray-700 font-semibold text-lg mb-4">Authenticity Score</div>
             <div className="inline-flex items-center space-x-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white px-8 py-3 rounded-full font-semibold shadow-lg">
               <Award className="w-5 h-5" />
-              <span>{skill.score >= 75 ? 'Established' : skill.score >= 50 ? 'Evolving' : 'Tentative'}</span>
+              <span>{displayScore >= 75 ? 'Established' : displayScore >= 50 ? 'Evolving' : 'Tentative'}</span>
             </div>
           </motion.div>
         </div>

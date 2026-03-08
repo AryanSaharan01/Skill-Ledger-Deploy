@@ -6,7 +6,7 @@ import {
   ChevronRight, Hash, Link2, Code, Eye, ChevronDown, Loader, AlertCircle
 } from 'lucide-react'
 import { formatDate, formatDuration, getPhaseColor } from '../../utils/helpers'
-import { getGitHubFile } from '../../services/api'
+import { getGitHubFile, getGitHubDefaultBranch } from '../../services/api'
 
 const SessionDetail = ({ onClose, session }) => {
   const [selectedFile, setSelectedFile] = useState(null)
@@ -14,6 +14,7 @@ const SessionDetail = ({ onClose, session }) => {
   const [fileContent, setFileContent] = useState('')
   const [fileLoading, setFileLoading] = useState(false)
   const [fileError, setFileError] = useState('')
+  const [fileBranch, setFileBranch] = useState('main')
 
   if (!session) return null
 
@@ -63,12 +64,19 @@ const SessionDetail = ({ onClose, session }) => {
     setFileContent('')
     setFileError('')
     setFileLoading(true)
+    setFileBranch('main')
     try {
       // repoName stored as "owner/repo" full_name
-      const [owner, repo] = (file.repoName || file.repo_name || '').split('/')
+      const repoFullName = file.repoName || file.repo_name || ''
+      const [owner, repo] = repoFullName.split('/')
       if (!owner || !repo) throw new Error('Unknown repository')
-      const result = await getGitHubFile(owner, repo, file.path)
+      // Fetch file content and default branch in parallel
+      const [result, branch] = await Promise.all([
+        getGitHubFile(owner, repo, file.path),
+        getGitHubDefaultBranch(owner, repo),
+      ])
       setFileContent(result.content || '')
+      setFileBranch(branch)
     } catch (err) {
       setFileError(err.message || 'Failed to load file content.')
     } finally {
@@ -268,7 +276,7 @@ const SessionDetail = ({ onClose, session }) => {
                           {getLanguageFromFile(selectedFile.path)} • {fileContent.split('\n').length} lines
                         </span>
                         <a
-                          href={`https://github.com/${selectedFile.repoName || 'user/repo'}/blob/main/${selectedFile.path}`}
+                          href={`https://github.com/${selectedFile.repoName || selectedFile.repo_name}/blob/${fileBranch}/${selectedFile.path}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs text-blue-400 hover:text-blue-300 flex items-center"

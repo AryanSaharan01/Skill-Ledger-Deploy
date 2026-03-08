@@ -78,8 +78,8 @@ router.get('/selected-repos', authenticate, async (req, res, next) => {
 });
 
 // PATCH /api/github/selected-repos — save user's chosen repos
-// Body: { selectedRepos: [...repo objects], linkedRepoFullNames: [...] }
-// We block removal of any repo whose full_name appears in linkedRepoFullNames (linked to a skill)
+// Body: { selectedRepos: [...repo objects] }
+// We block removal of any repo currently linked to a skill (matched by full_name OR numeric id).
 router.patch('/selected-repos', authenticate, async (req, res, next) => {
   try {
     const { selectedRepos } = req.body;
@@ -87,16 +87,26 @@ router.patch('/selected-repos', authenticate, async (req, res, next) => {
 
     // Find all repos currently linked to this user's skills
     const { rows: linkedRows } = await query(
-      `SELECT linked_repo_id FROM skills WHERE user_id = $1 AND linked_repo_id IS NOT NULL`,
+      `SELECT linked_repo_id, linked_repo_name FROM skills WHERE user_id = $1 AND linked_repo_id IS NOT NULL`,
       [req.user.id]
     );
-    const linkedFullNames = new Set(linkedRows.map(r => r.linked_repo_id));
 
-    // Validate none of the linked repos are being removed
-    const incomingFullNames = new Set(selectedRepos.map(r => r.full_name));
-    for (const fn of linkedFullNames) {
-      if (!incomingFullNames.has(fn)) {
-        throw new ForbiddenError(`Cannot deselect repository "${fn}" — it is linked to a skill. Unlink it from the skill first.`);
+    // Build lookup sets from the incoming selection — match by full_name OR numeric id
+    const incomingByFullName = new Set(selectedRepos.map(r => r.full_name).filter(Boolean));
+    const incomingByNumericId = new Set(selectedRepos.map(r => String(r.id)).filter(Boolean));
+
+    for (const row of linkedRows) {
+      const storedVal = String(row.linked_repo_id);
+      // storedVal may be "owner/repo" (full_name) or a numeric GitHub repo id
+      const isPresent =
+        incomingByFullName.has(storedVal) ||           // stored as full_name
+        incomingByNumericId.has(storedVal) ||           // stored as numeric id
+        selectedRepos.some(r => r.full_name?.endsWith('/' + row.linked_repo_name)); // name fallback
+
+      if (!isPresent) {
+        throw new ForbiddenError(
+          `Cannot deselect repository "${row.linked_repo_name || storedVal}" — it is linked to a skill. Unlink it from the skill first.`
+        );
       }
     }
 

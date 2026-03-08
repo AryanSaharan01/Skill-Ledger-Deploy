@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Clock, Lock, ChevronRight, Github, FileText, Paperclip } from 'lucide-react'
+import { Clock, Lock, ChevronRight, Github, FileText, Paperclip, Info } from 'lucide-react'
 import { formatDate, formatDuration, getPhaseColor } from '../../utils/helpers'
 import SessionDetail from './SessionDetail'
 
@@ -8,10 +8,17 @@ const Timeline = ({ sessions }) => {
   const [selectedSession, setSelectedSession] = useState(null)
   
   const sortedSessions = [...sessions].sort((a, b) => 
-    new Date(b.clientTs) - new Date(a.clientTs)
+    new Date(b.clientTs || b.client_ts) - new Date(a.clientTs || a.client_ts)
   )
 
   const phases = ['Exposure', 'Confusion', 'Learning', 'Integration', 'Proficiency']
+  const phaseDescriptions = {
+    Exposure: 'First contact with new concepts — reading, watching, exploring.',
+    Confusion: 'Grappling with complexity — asking questions, feeling stuck.',
+    Learning: 'Active practice — building, experimenting, making mistakes.',
+    Integration: 'Connecting dots — applying knowledge across contexts.',
+    Proficiency: 'Mastery — teaching others, contributing, creating fluently.',
+  }
   const phaseStats = phases.map(phase => ({
     phase,
     count: sessions.filter(s => s.phase === phase).length
@@ -26,17 +33,35 @@ const Timeline = ({ sessions }) => {
           {phaseStats.map(({ phase, count }) => (
             <div key={phase}>
               <div className="flex items-center justify-between text-sm mb-2">
-                <span className="font-medium text-gray-700">{phase}</span>
+                <div className="flex items-center space-x-2">
+                  <span className="font-medium text-gray-700">{phase}</span>
+                  <span className="text-xs text-gray-400" title={phaseDescriptions[phase]}>
+                    — {phaseDescriptions[phase]}
+                  </span>
+                </div>
                 <span className="text-gray-600">{count} sessions</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
                 <div
                   className={`${getPhaseColor(phase)} h-2 rounded-full transition-all duration-500`}
-                  style={{ width: `${(count / sessions.length) * 100}%` }}
+                  style={{ width: `${sessions.length > 0 ? (count / sessions.length) * 100 : 0}%` }}
                 />
               </div>
             </div>
           ))}
+        </div>
+
+        {/* Phase model explanation */}
+        <div className="mt-5 pt-4 border-t border-gray-100">
+          <div className="flex items-start space-x-2">
+            <Info className="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" />
+            <p className="text-xs text-gray-500 leading-relaxed">
+              <strong className="text-gray-600">DTCS Phase Model:</strong> Each session is assigned a learning phase 
+              when you log it. The phases represent your learning journey from initial <em>Exposure</em> through 
+              <em> Confusion</em> and active <em>Learning</em>, into <em>Integration</em> where concepts connect, 
+              and finally <em>Proficiency</em> where you can teach and create fluently.
+            </p>
+          </div>
         </div>
       </div>
 

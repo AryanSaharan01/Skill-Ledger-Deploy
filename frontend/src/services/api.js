@@ -432,10 +432,15 @@ export const getScoreBreakdown = async (skillId) => {
   }
 }
 
-export const getActivityHeatmap = async () => {
+export const getActivityHeatmap = async (skillId) => {
   if (isDemoUser()) {
     await new Promise(resolve => setTimeout(resolve, 300))
     
+    // Filter seed sessions by skillId if provided
+    const relevantSessions = skillId
+      ? SEED_SESSIONS.filter(s => s.skillId === skillId)
+      : SEED_SESSIONS
+
     const weeks = []
     const startDate = new Date()
     startDate.setDate(startDate.getDate() - 90)
@@ -446,7 +451,7 @@ export const getActivityHeatmap = async () => {
         const date = new Date(startDate)
         date.setDate(date.getDate() + i * 7 + j)
         
-        const sessionsOnDay = SEED_SESSIONS.filter(s => {
+        const sessionsOnDay = relevantSessions.filter(s => {
           const sessionDate = new Date(s.clientTs)
           return sessionDate.toDateString() === date.toDateString()
         })
@@ -465,7 +470,9 @@ export const getActivityHeatmap = async () => {
   
   // Real user: fetch from backend
   try {
-    const res = await fetch(`${API_BASE}/analytics/heatmap`, { headers: authHeaders() })
+    const url = new URL(`${API_BASE}/analytics/heatmap`)
+    if (skillId) url.searchParams.set('skillId', skillId)
+    const res = await fetch(url.toString(), { headers: authHeaders() })
     const data = await res.json()
     if (!res.ok) throw new Error(data.message)
     return data.data?.heatmap || []
@@ -506,7 +513,7 @@ export const getGitHubRepos = async () => {
 }
 
 export const getGitHubTree = async (owner, repo) => {
-  if (isDemoUser()) return { tree: [], flatTree: [] }
+  if (isDemoUser()) return { tree: [], flatTree: [], branch: 'main' }
   try {
     const res = await fetch(`${API_BASE}/github/tree/${owner}/${repo}`, { headers: authHeaders() })
     const data = await res.json()
@@ -515,6 +522,17 @@ export const getGitHubTree = async (owner, repo) => {
   } catch (err) {
     console.error('getGitHubTree error:', err)
     throw err
+  }
+}
+
+// Lightweight helper — returns the default branch name for a repo
+// Reuses the tree endpoint (which already fetches repo info to get the branch).
+export const getGitHubDefaultBranch = async (owner, repo) => {
+  try {
+    const result = await getGitHubTree(owner, repo)
+    return result.branch || 'main'
+  } catch {
+    return 'main'
   }
 }
 
@@ -571,7 +589,7 @@ export const generateCapsuleToken = async (skillId) => {
     const token = Math.random().toString(36).substring(2, 15)
     return {
       token,
-      url: `${window.location.origin}/capsule/${skillId}?token=${token}`,
+      url: `${window.location.origin}/capsule/${token}`,
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
     }
   }
@@ -589,6 +607,37 @@ export const generateCapsuleToken = async (skillId) => {
   } catch (err) {
     console.error('generateCapsuleToken error:', err)
     throw err
+  }
+}
+
+// Fetch capsule data by token (public — no auth needed)
+export const getCapsuleByToken = async (token) => {
+  try {
+    const res = await fetch(`${API_BASE}/capsule/${token}`)
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Invalid or expired capsule link')
+    return data.data?.capsule || data.data
+  } catch (err) {
+    console.error('getCapsuleByToken error:', err)
+    throw err
+  }
+}
+
+// Fetch capsule link history for a skill
+export const getCapsuleHistory = async (skillId) => {
+  if (isDemoUser()) {
+    return { history: [] }
+  }
+  try {
+    const res = await fetch(`${API_BASE}/capsule/history/${skillId}`, {
+      headers: authHeaders(),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Failed to fetch capsule history')
+    return data.data
+  } catch (err) {
+    console.error('getCapsuleHistory error:', err)
+    return { history: [] }
   }
 }
 

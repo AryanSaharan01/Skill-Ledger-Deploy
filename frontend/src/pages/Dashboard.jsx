@@ -88,9 +88,9 @@ const Dashboard = ({ user, onLogout }) => {
 
   useEffect(() => {
     if (activeView === 'heatmap') {
-      loadHeatmap()
+      loadHeatmap(selectedSkill?.id)
     }
-  }, [activeView])
+  }, [activeView, selectedSkill])
 
   const loadInitialData = async () => {
     try {
@@ -136,9 +136,9 @@ const Dashboard = ({ user, onLogout }) => {
     }
   }
 
-  const loadHeatmap = async () => {
+  const loadHeatmap = async (skillId) => {
     try {
-      const data = await getActivityHeatmap()
+      const data = await getActivityHeatmap(skillId)
       setHeatmapData(data)
     } catch (error) {
       console.error('Failed to load heatmap:', error)
@@ -321,7 +321,11 @@ const Dashboard = ({ user, onLogout }) => {
                   <Plus className="w-4 h-4 inline mr-2" />
                   Log Session
                 </button>
-                <button className="w-full btn-secondary text-sm py-2 shadow-sm hover:shadow-md">
+                <button
+                  onClick={() => { if (selectedSkill) setActiveView('capsule') }}
+                  disabled={!selectedSkill}
+                  className="w-full btn-secondary text-sm py-2 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                >
                   <Share2 className="w-4 h-4 inline mr-2" />
                   Share Capsule
                 </button>
@@ -434,13 +438,36 @@ const Dashboard = ({ user, onLogout }) => {
                           <Clock className="w-4 h-4 mr-1" />
                           {selectedSkill.totalHours || selectedSkill.total_hours || 0}h logged
                         </span>
-                        {/* Show linked repo */}
-                        {(selectedSkill.linked_repo_name || selectedSkill.linkedRepoName) && (
-                          <span className="flex items-center text-primary-600">
-                            <Github className="w-4 h-4 mr-1" />
-                            {selectedSkill.linked_repo_name || selectedSkill.linkedRepoName}
-                          </span>
-                        )}
+                        {/* Show linked repo — resolve html_url from availableRepos */}
+                        {(selectedSkill.linked_repo_name || selectedSkill.linkedRepoName) && (() => {
+                          const storedId = selectedSkill.linked_repo_id || selectedSkill.linkedRepoId || ''
+                          const repoName = selectedSkill.linked_repo_name || selectedSkill.linkedRepoName
+                          // Look up the full repo object from availableRepos (has html_url)
+                          const repoObj = availableRepos.find(r =>
+                            r.full_name === storedId ||
+                            String(r.id) === String(storedId) ||
+                            r.name === repoName
+                          )
+                          const href = repoObj?.html_url ||
+                            (storedId.includes('/') ? `https://github.com/${storedId}` : null)
+                          if (!href) return (
+                            <span className="flex items-center text-primary-600">
+                              <Github className="w-4 h-4 mr-1" />
+                              {repoName}
+                            </span>
+                          )
+                          return (
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center text-primary-600 hover:text-primary-700 hover:underline transition-colors"
+                            >
+                              <Github className="w-4 h-4 mr-1" />
+                              {repoName}
+                            </a>
+                          )
+                        })()}
                       </div>
                     </div>
 
