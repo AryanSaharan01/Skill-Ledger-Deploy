@@ -8,16 +8,28 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#f0f9fa',
-          100: '#d9eff2',
-          200: '#b7e0e6',
-          300: '#86cad5',
-          400: '#4eacbc',
-          500: '#208091',
-          600: '#1a7084',
-          700: '#19586c',
-          800: '#1a4859',
-          900: '#1a3d4c',
+          50: '#faf5ff',
+          100: '#f3e8ff',
+          200: '#e9d5ff',
+          300: '#d8b4fe',
+          400: '#c084fc',
+          500: '#a855f7',
+          600: '#9333ea',
+          700: '#7e22ce',
+          800: '#6b21a8',
+          900: '#581c87',
+        },
+        accent: {
+          50: '#fffbeb',
+          100: '#fef3c7',
+          200: '#fde68a',
+          300: '#fcd34d',
+          400: '#fbbf24',
+          500: '#f59e0b',
+          600: '#d97706',
+          700: '#b45309',
+          800: '#92400e',
+          900: '#78350f',
         },
         neutral: {
           50: '#faf9f6',
@@ -60,8 +72,8 @@ export default {
           '50%': { transform: 'translateY(-20px)' },
         },
         glow: {
-          '0%': { boxShadow: '0 0 20px rgba(32, 128, 145, 0.3)' },
-          '100%': { boxShadow: '0 0 40px rgba(32, 128, 145, 0.6)' },
+          '0%': { boxShadow: '0 0 20px rgba(168, 85, 247, 0.3)' },
+          '100%': { boxShadow: '0 0 40px rgba(168, 85, 247, 0.5)' },
         },
         shimmer: {
           '0%': { backgroundPosition: '-200% 0' },
@@ -72,8 +84,8 @@ export default {
           '50%': { backgroundPosition: '100% 50%' },
         },
         'pulse-glow': {
-          '0%, 100%': { opacity: 1, boxShadow: '0 0 20px rgba(32, 128, 145, 0.4)' },
-          '50%': { opacity: 0.8, boxShadow: '0 0 40px rgba(32, 128, 145, 0.7)' },
+          '0%, 100%': { opacity: 1, boxShadow: '0 0 20px rgba(168, 85, 247, 0.3)' },
+          '50%': { opacity: 0.8, boxShadow: '0 0 40px rgba(168, 85, 247, 0.5)' },
         },
         'bounce-gentle': {
           '0%, 100%': { transform: 'translateY(0)' },

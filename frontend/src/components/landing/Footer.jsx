@@ -47,7 +47,6 @@ const Footer = () => {
                 <motion.a
                   key={label}
                   href={href}
-                  whileHover={{ scale: 1.1, y: -3 }}
                   whileTap={{ scale: 0.95 }}
                   className="glass-card w-11 h-11 flex items-center justify-center group hover:border-primary-500/25 transition-all duration-300"
                   style={{ borderRadius: '14px' }}

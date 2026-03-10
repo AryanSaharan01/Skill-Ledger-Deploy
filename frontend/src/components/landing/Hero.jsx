@@ -60,7 +60,7 @@ const ParticleCanvas = () => {
       draw() {
         ctx.beginPath()
         ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(78, 172, 188, ${this.currentOpacity || this.opacity})`
+        ctx.fillStyle = `rgba(192, 132, 252, ${this.currentOpacity || this.opacity})`
         ctx.fill()
       }
     }
@@ -76,7 +76,7 @@ const ParticleCanvas = () => {
           const dist = dx * dx + dy * dy
           if (dist < 14400) {
             ctx.beginPath()
-            ctx.strokeStyle = `rgba(32, 128, 145, ${0.12 * (1 - Math.sqrt(dist) / 120)})`
+            ctx.strokeStyle = `rgba(168, 85, 247, ${0.1 * (1 - Math.sqrt(dist) / 120)})`
             ctx.lineWidth = 0.5
             ctx.moveTo(particles[i].x, particles[i].y)
             ctx.lineTo(particles[j].x, particles[j].y)
@@ -308,7 +308,7 @@ const Hero = ({ onGetStarted }) => {
                   transition={{ delay: 0.8 + i * 0.12, duration: 0.5 }}
                   className="glass-card glass-glow p-4 text-center shine-effect group"
                 >
-                  <stat.icon className={`w-5 h-5 ${stat.color} mx-auto mb-2 group-hover:scale-110 transition-transform`} />
+                  <stat.icon className={`w-5 h-5 ${stat.color} mx-auto mb-2`} />
                   <div className="text-2xl font-bold text-white counter-glow">
                     {stat.displayValue !== undefined ? stat.displayValue : <CountUp end={stat.value} suffix={stat.suffix} />}
                   </div>
@@ -344,14 +344,14 @@ const Hero = ({ onGetStarted }) => {
               </div>
               
               <div className="space-y-4 mb-6">
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5 group hover:border-primary-500/20 transition-colors">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5">
                   <Clock className="w-5 h-5 text-primary-400" />
                   <div className="flex-1">
                     <div className="text-xs text-gray-500 uppercase tracking-wider">Time Invested</div>
                     <div className="text-lg font-semibold text-white">45 minutes</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5 group hover:border-primary-500/20 transition-colors">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5">
                   <TrendingUp className="w-5 h-5 text-primary-400" />
                   <div className="flex-1">
                     <div className="text-xs text-gray-500 uppercase tracking-wider">Difficulty</div>

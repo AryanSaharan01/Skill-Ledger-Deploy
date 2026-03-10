@@ -30,7 +30,7 @@ const Timeline = ({ sessions }) => {
   const virtualizer = useVirtualizer({
     count: sortedSessions.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 100,
+    estimateSize: () => 120,
     overscan: 5,
   })
 
@@ -108,10 +108,10 @@ const Timeline = ({ sessions }) => {
                     height: `${virtualRow.size}px`,
                     transform: `translateY(${virtualRow.start}px)`,
                   }}
-                  className="pl-16 pr-1 py-2"
+                  className="pl-16 pr-2 py-3"
                 >
                   {/* Phase dot */}
-                  <div className={`absolute left-3 top-4 w-6 h-6 rounded-full ${getPhaseColor(session.phase)} border-4 border-[#0a0f1a] shadow-lg`} />
+                  <div className={`absolute left-3 top-4 w-6 h-6 rounded-full ${getPhaseColor(session.phase)} border-4 border-[#0c0a13] shadow-lg`} />
 
                   <button
                     onClick={() => setSelectedSession(session)}

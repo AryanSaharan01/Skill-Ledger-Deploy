@@ -71,21 +71,19 @@ const StepCard = ({ step, index }) => {
         </div>
       )}
       
-      <div className="glass-card glass-glow p-8 h-full shine-effect group-hover:border-primary-500/20">
+      <div className="glass-card glass-glow p-8 h-full shine-effect">
         <div className="flex items-center gap-4 mb-6">
           <div className="relative">
-            <div className={`w-14 h-14 bg-gradient-to-br ${step.color} rounded-2xl flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow duration-300`}>
+            <div className={`w-14 h-14 bg-gradient-to-br ${step.color} rounded-2xl flex items-center justify-center shadow-lg`}>
               <step.icon className="w-7 h-7 text-white" />
             </div>
-            {/* Pulse ring on hover */}
-            <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${step.color} opacity-0 group-hover:opacity-30 group-hover:animate-ping transition-opacity duration-300`} style={{ animationDuration: '2s' }} />
           </div>
-          <div className="text-5xl font-extrabold text-white/[0.03] group-hover:text-primary-500/10 transition-colors duration-500 select-none leading-none">
+          <div className="text-5xl font-extrabold text-white/[0.03] select-none leading-none">
             {step.number}
           </div>
         </div>
         
-        <h3 className="text-xl font-bold mb-3 text-white group-hover:text-primary-300 transition-colors duration-300">
+        <h3 className="text-xl font-bold mb-3 text-white">
           {step.title}
         </h3>
         

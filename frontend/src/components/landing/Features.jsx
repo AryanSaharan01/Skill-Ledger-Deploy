@@ -59,28 +59,8 @@ const features = [
   }
 ]
 
-// Interactive 3D tilt card
+// Clean feature card — no 3D tilt hover
 const FeatureCard = ({ feature, index }) => {
-  const cardRef = useRef(null)
-
-  const handleMouseMove = (e) => {
-    const card = cardRef.current
-    if (!card) return
-    const rect = card.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
-    const centerX = rect.width / 2
-    const centerY = rect.height / 2
-    const rotateX = ((y - centerY) / centerY) * -4
-    const rotateY = ((x - centerX) / centerX) * 4
-    card.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-8px)`
-  }
-
-  const handleMouseLeave = () => {
-    const card = cardRef.current
-    if (card) card.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg) translateY(0px)'
-  }
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 50 }}
@@ -90,22 +70,15 @@ const FeatureCard = ({ feature, index }) => {
       className="group"
     >
       <div 
-        ref={cardRef}
-        className="glass-card p-8 h-full shine-effect interactive-card"
+        className="glass-card p-8 h-full shine-effect"
         style={{
-          boxShadow: `0 10px 40px ${feature.shadowColor}, 0 4px 12px rgba(0,0,0,0.3)`,
-          transition: 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s ease',
-        }}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.boxShadow = `0 20px 60px ${feature.glow}, 0 8px 24px rgba(0,0,0,0.4)`
+          boxShadow: `0 8px 32px ${feature.shadowColor}, 0 4px 12px rgba(0,0,0,0.3)`,
         }}
       >
         {/* Icon container */}
-        <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${feature.gradient} p-[1px] mb-6 group-hover:scale-110 transition-transform duration-500`}>
-          <div className="w-full h-full rounded-[13px] bg-[#0d1520] flex items-center justify-center group-hover:bg-transparent transition-colors duration-500">
-            <feature.icon className={`w-7 h-7 ${feature.iconColor} group-hover:text-white transition-colors duration-500`} />
+        <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${feature.gradient} p-[1px] mb-6`}>
+          <div className="w-full h-full rounded-[13px] bg-[#0d0b14] flex items-center justify-center">
+            <feature.icon className={`w-7 h-7 ${feature.iconColor}`} />
           </div>
         </div>
         

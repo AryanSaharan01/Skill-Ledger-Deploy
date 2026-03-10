@@ -242,7 +242,7 @@ const Dashboard = ({ user, onLogout }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0a0f1a]">
+      <div className="min-h-screen flex items-center justify-center bg-[#0c0a13]">
         <div className="relative">
           <div className="animate-spin rounded-full h-12 w-12 border-2 border-primary-500/20 border-t-primary-500"></div>
           <div className="absolute inset-0 rounded-full blur-md bg-primary-500/20"></div>
@@ -252,7 +252,7 @@ const Dashboard = ({ user, onLogout }) => {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0f1a] animated-gradient-bg">
+    <div className="min-h-screen bg-[#0c0a13] animated-gradient-bg">
       {/* Top Navigation */}
       <nav className="frosted-nav sticky top-0 z-40">
         <div className="container mx-auto px-6 py-4">

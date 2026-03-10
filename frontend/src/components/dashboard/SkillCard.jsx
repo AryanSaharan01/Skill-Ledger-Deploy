@@ -38,13 +38,12 @@ const SkillCard = ({ skill, isSelected, onClick, onDelete }) => {
   return (
     <div className="relative group">
       <motion.button
-        whileHover={{ scale: 1.02, y: -2 }}
         whileTap={{ scale: 0.98 }}
         onClick={onClick}
         className={`w-full text-left p-4 rounded-2xl transition-all duration-300 ${
           isSelected
-            ? 'glass-card glass-glow border border-primary-500/30 shadow-lg shadow-primary-500/10'
-            : 'glass border border-white/[0.06] hover:border-primary-500/20 hover:bg-white/[0.04] hover:shadow-lg hover:shadow-primary-500/5'
+            ? 'glass-card glass-glow border border-primary-500/30'
+            : 'glass border border-white/[0.06] hover:border-primary-500/15 hover:bg-white/[0.03]'
         }`}
       >
         <div className="flex items-center justify-between mb-2">

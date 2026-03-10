@@ -28,7 +28,7 @@ const Landing = ({ setIsAuthenticated }) => {
         style={{
           left: mousePos.x - 300,
           top: mousePos.y - 300,
-          background: 'radial-gradient(circle, rgba(32,128,145,0.07) 0%, rgba(32,128,145,0.02) 40%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(168,85,247,0.06) 0%, rgba(168,85,247,0.02) 40%, transparent 70%)',
           transition: 'left 0.15s linear, top 0.15s linear',
         }}
       />

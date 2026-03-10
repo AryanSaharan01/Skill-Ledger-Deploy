@@ -39,7 +39,6 @@ const TestimonialCard = ({ testimonial, index }) => {
       initial={{ opacity: 0, y: 50, scale: 0.95 }}
       animate={isInView ? { opacity: 1, y: 0, scale: 1 } : {}}
       transition={{ delay: index * 0.15, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      whileHover={{ y: -8, transition: { duration: 0.3 } }}
       className="group"
     >
       <div className="glass-card glass-glow p-8 h-full shine-effect flex flex-col">
@@ -65,7 +64,7 @@ const TestimonialCard = ({ testimonial, index }) => {
         </p>
         
         <div className="flex items-center gap-4 pt-5 border-t border-white/5">
-          <div className={`w-12 h-12 bg-gradient-to-br ${testimonial.gradient} rounded-2xl flex items-center justify-center text-white font-bold text-sm shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+          <div className={`w-12 h-12 bg-gradient-to-br ${testimonial.gradient} rounded-2xl flex items-center justify-center text-white font-bold text-sm shadow-lg`}>
             {testimonial.avatar}
           </div>
           <div>

@@ -78,11 +78,11 @@ const WhyDTCS = () => {
                 initial={{ opacity: 0, x: -30 }}
                 animate={isTableInView ? { opacity: 1, x: 0 } : {}}
                 transition={{ delay: 0.15 + index * 0.08, duration: 0.5 }}
-                className={`grid grid-cols-3 p-6 items-center group hover:bg-white/[0.03] transition-colors duration-300 ${
+                className={`grid grid-cols-3 p-6 items-center transition-colors duration-300 ${
                   index !== comparisons.length - 1 ? 'border-b border-white/5' : ''
                 }`}
               >
-                <div className="font-medium text-gray-300 group-hover:text-white transition-colors duration-300">
+                <div className="font-medium text-gray-300">
                   {item.feature}
                 </div>
                 <div className="flex justify-center">
