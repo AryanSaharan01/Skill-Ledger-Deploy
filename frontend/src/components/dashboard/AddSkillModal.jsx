@@ -72,7 +72,7 @@ const AddSkillModal = ({ isOpen, onClose, onAdd, connectedRepos = [] }) => {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 20 }}
           onClick={(e) => e.stopPropagation()}
-          className="glass-card glass-glow rounded-2xl p-8 max-w-md w-full shadow-2xl"
+          className="glass-card glass-glow rounded-2xl p-8 max-w-md w-full max-h-[85vh] overflow-y-auto shadow-2xl"
         >
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-bold text-white">Add New Skill</h2>

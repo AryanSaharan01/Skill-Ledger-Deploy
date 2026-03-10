@@ -73,6 +73,12 @@
     transform: translateY(-4px);
   }
 
+  /* Prevent modal glass-cards from shifting on hover */
+  .fixed .glass-card:hover,
+  .glass-card.glass-modal:hover {
+    transform: none;
+  }
+
   /* Contrasting glow shadow below glass cards */
   .glass-glow {
     box-shadow: 
@@ -96,11 +102,8 @@
   }
 
   /* ===== BUTTONS ===== */
-  .btn {
-    @apply px-6 py-3 rounded-xl font-semibold transition-all duration-300 inline-flex items-center justify-center gap-2 relative overflow-hidden;
-  }
-  
   .btn-primary {
+    @apply px-6 py-3 rounded-xl font-semibold transition-all duration-300 inline-flex items-center justify-center gap-2 relative overflow-hidden;
     background: linear-gradient(135deg, #208091 0%, #4eacbc 100%);
     color: white;
     box-shadow: 0 4px 24px rgba(32, 128, 145, 0.4);
@@ -109,6 +112,13 @@
   .btn-primary:hover {
     box-shadow: 0 8px 32px rgba(32, 128, 145, 0.6);
     transform: translateY(-2px);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: 0 2px 12px rgba(32, 128, 145, 0.2);
   }
 
   .btn-primary::after {
@@ -120,6 +130,7 @@
   }
   
   .btn-secondary {
+    @apply px-6 py-3 rounded-xl font-semibold transition-all duration-300 inline-flex items-center justify-center gap-2;
     background: rgba(255, 255, 255, 0.05);
     backdrop-filter: blur(10px);
     color: #86cad5;
@@ -130,9 +141,17 @@
     background: rgba(32, 128, 145, 0.15);
     border-color: rgba(32, 128, 145, 0.5);
     box-shadow: 0 4px 20px rgba(32, 128, 145, 0.2);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
   }
   
   .btn-outline {
+    @apply px-6 py-3 rounded-xl font-semibold transition-all duration-300 inline-flex items-center justify-center gap-2;
     background: transparent;
     color: #b7e0e6;
     border: 1px solid rgba(183, 224, 230, 0.3);

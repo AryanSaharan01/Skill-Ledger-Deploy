@@ -23,7 +23,6 @@ const allowedOrigins = [
   'http://localhost:5173',
   'https://skillledger.vercel.app',
   process.env.APP_URL,
-  process.env.FRONTEND_URL,
 ].filter(Boolean);
 
 app.use(cors({

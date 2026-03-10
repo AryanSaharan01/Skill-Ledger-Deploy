@@ -148,8 +148,8 @@ const SessionDetail = ({ onClose, session }) => {
               <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
                 Session Notes
               </h3>
-              <div className="glass rounded-xl p-4">
-                <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">
+              <div className="glass rounded-xl p-4 max-h-48 overflow-y-auto">
+                <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap">
                   {session.notes}
                 </p>
               </div>
@@ -169,27 +169,24 @@ const SessionDetail = ({ onClose, session }) => {
                       <Github className="w-4 h-4 text-gray-400" />
                       <span className="text-sm font-medium text-gray-300">GitHub Files</span>
                     </div>
-                    <div className="grid gap-2">
+                    <div className="grid gap-2 max-h-40 overflow-y-auto">
                       {githubFiles.map((file, index) => (
                         <button
                           key={index}
                           onClick={() => handleFileClick(file)}
-                          className={`flex items-center justify-between p-3 glass border rounded-lg hover:shadow-md transition-all text-left ${
+                          className={`flex items-center justify-between p-2.5 glass border rounded-lg hover:shadow-md transition-all text-left ${
                             selectedFile?.path === file.path 
                               ? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/20' 
                               : 'border-white/10 hover:border-primary-500/30'
                           }`}
                         >
-                          <div className="flex items-center space-x-3">
-                            <FileCode className="w-5 h-5 text-blue-600" />
-                            <div>
-                              <p className="font-medium text-white">{file.name || file.path.split('/').pop()}</p>
-                              <p className="text-xs text-gray-500">{file.path}</p>
-                            </div>
+                          <div className="flex items-center space-x-2 min-w-0 flex-1">
+                            <FileCode className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                            <span className="font-medium text-white text-sm truncate">{file.name || file.path.split('/').pop()}</span>
                           </div>
-                          <div className="flex items-center space-x-2">
-                            <span className="text-xs text-primary-600 font-medium">View Code</span>
-                            <Eye className="w-4 h-4 text-primary-600" />
+                          <div className="flex items-center space-x-1.5 flex-shrink-0 ml-2">
+                            <span className="text-xs text-primary-600 font-medium">View</span>
+                            <Eye className="w-3.5 h-3.5 text-primary-600" />
                           </div>
                         </button>
                       ))}
@@ -243,7 +240,7 @@ const SessionDetail = ({ onClose, session }) => {
                       </div>
                       
                       {/* Code Content */}
-                      <div className="p-4 overflow-x-auto max-h-80 overflow-y-auto">
+                      <div className="p-4 overflow-x-auto max-h-64 overflow-y-auto">
                         {fileLoading ? (
                           <div className="flex items-center justify-center py-12 text-gray-400">
                             <Loader className="w-5 h-5 animate-spin mr-2" />

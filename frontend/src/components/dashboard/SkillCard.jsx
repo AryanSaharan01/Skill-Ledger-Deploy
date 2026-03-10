@@ -47,28 +47,29 @@ const SkillCard = ({ skill, isSelected, onClick, onDelete }) => {
             : 'glass hover:border-primary-500/20'
         }`}
       >
-        <div className="flex items-start justify-between mb-2">
+        <div className="flex items-center justify-between mb-2">
           <div className="flex items-center space-x-2 flex-1 min-w-0">
             {skill.category === 'coding' ? (
-              <Code className="w-5 h-5 text-primary-400 flex-shrink-0" />
+              <Code className="w-4 h-4 text-primary-400 flex-shrink-0" />
             ) : (
-              <FileText className="w-5 h-5 text-violet-400 flex-shrink-0" />
+              <FileText className="w-4 h-4 text-violet-400 flex-shrink-0" />
             )}
             <h3 className="font-semibold text-white text-sm truncate">{skill.name}</h3>
           </div>
-          <div className={`${bg} ${color} px-2 py-1 rounded text-xs font-bold flex-shrink-0 ml-1`}>
+          <div className={`${bg} ${color} px-2 py-0.5 rounded text-xs font-bold flex-shrink-0 ml-2`}>
             {skill.score}
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-xs text-gray-400">
-          <span>{skill.totalSessions ?? skill.total_sessions ?? 0} sessions</span>
-          <span>{skill.totalHours ?? 0}h</span>
-        </div>
-
-        <div className="mt-2 flex items-center text-xs text-gray-500">
-          <TrendingUp className="w-3 h-3 mr-1" />
-          <span>{label}</span>
+        <div className="flex items-center justify-between text-xs text-gray-500">
+          <div className="flex items-center space-x-3">
+            <span>{skill.totalSessions ?? skill.total_sessions ?? 0} sessions</span>
+            <span>{skill.totalHours ?? 0}h</span>
+          </div>
+          <span className="flex items-center text-gray-600">
+            <TrendingUp className="w-3 h-3 mr-1" />
+            {label}
+          </span>
         </div>
       </motion.button>
 
