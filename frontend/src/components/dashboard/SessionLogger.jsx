@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Clock, FileText, Loader, Calendar, Target, Paperclip, Github, Upload, Folder, ChevronRight, ChevronDown, File, Image, Trash2, AlertCircle } from 'lucide-react'
 import { getGitHubTree } from '../../services/api'
+import { useDebouncedCallback } from '../../utils/hooks'
 
 const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConnected = false, availableRepos = [] }) => {
   const [formData, setFormData] = useState({
@@ -139,9 +140,13 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }))
     if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: '' }))
+      debouncedClearError(field)
     }
   }
+
+  const debouncedClearError = useDebouncedCallback((field) => {
+    setErrors(prev => ({ ...prev, [field]: '' }))
+  }, 300)
 
   const validate = () => {
     const newErrors = {}
@@ -200,14 +205,14 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 bg-black/60 backdrop-blur-md z-50 flex items-center justify-center p-4"
+        className="fixed inset-0 bg-black/70 backdrop-blur-xl z-50 flex items-center justify-center p-4"
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.9, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 20 }}
           onClick={(e) => e.stopPropagation()}
-          className="glass-card glass-glow rounded-2xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+          className="glass-card glass-glow rounded-2xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl shadow-black/40"
         >
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-bold text-white">Log Learning Session</h2>
@@ -228,8 +233,8 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
               <select
                 value={formData.skillId || ''}
                 onChange={(e) => handleChange('skillId', parseInt(e.target.value))}
-                className={`w-full px-4 py-3 bg-white/5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition-all text-white ${
-                  errors.skill ? 'border-red-500' : 'border-white/10'
+                className={`w-full px-4 py-3 bg-white/5 border rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all text-white ${
+                  errors.skill ? 'border-red-500' : 'border-white/10 hover:border-white/20'
                 }`}
               >
                 <option value="" className="bg-gray-900">Choose a skill...</option>
@@ -254,8 +259,8 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
                 value={formData.topic}
                 onChange={(e) => handleChange('topic', e.target.value)}
                 placeholder="e.g., React Hooks - useEffect cleanup"
-                className={`w-full px-4 py-3 bg-white/5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition-all text-white placeholder-gray-500 ${
-                  errors.topic ? 'border-red-500' : 'border-white/10'
+                className={`w-full px-4 py-3 bg-white/5 border rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all text-white placeholder-gray-500 ${
+                  errors.topic ? 'border-red-500' : 'border-white/10 hover:border-white/20'
                 }`}
               />
               {errors.topic && (
@@ -276,7 +281,7 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
                 step="5"
                 value={durationMinutes}
                 onChange={(e) => handleChange('durationSeconds', parseInt(e.target.value) * 60)}
-                className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-primary-600"
+                className="w-full h-2 bg-white/10 rounded-xl appearance-none cursor-pointer accent-primary-600"
               />
               <div className="flex justify-between text-xs text-gray-500 mt-1">
                 <span>5 min</span>
@@ -293,7 +298,7 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
                 <Calendar className="w-4 h-4 inline mr-1" />
                 Session Date & Time
               </label>
-              <div className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-gray-300 font-mono">
+              <div className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-gray-300 font-mono">
                 {currentDateTime} (Auto-generated)
               </div>
               <p className="text-xs text-gray-500 mt-1">Timestamp is automatically set when you submit</p>
@@ -311,7 +316,7 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
                     key={level.value}
                     type="button"
                     onClick={() => handleChange('difficulty', level.value)}
-                    className={`px-4 py-3 rounded-lg border-2 font-medium transition-all ${
+                    className={`px-4 py-3 rounded-xl border-2 font-medium transition-all duration-300 ${
                       formData.difficulty === level.value
                         ? level.color + ' border-current scale-105 shadow-md'
                         : 'bg-white/5 text-gray-400 border-white/10 hover:border-white/20'
@@ -335,8 +340,8 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
                 onChange={(e) => handleChange('notes', e.target.value)}
                 placeholder="Describe what you learned, challenges you faced, key insights, code snippets, breakthroughs, etc. Be detailed - this builds your credibility and helps track your learning journey."
                 rows={10}
-                className={`w-full px-4 py-3 bg-white/5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition-all resize-none text-white placeholder-gray-500 ${
-                  errors.notes ? 'border-red-500' : 'border-white/10'
+                className={`w-full px-4 py-3 bg-white/5 border rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all resize-none text-white placeholder-gray-500 ${
+                  errors.notes ? 'border-red-500' : 'border-white/10 hover:border-white/20'
                 }`}
               />
               <div className="flex justify-between items-center mt-2">
@@ -472,7 +477,7 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full border-2 border-dashed border-white/10 rounded-lg p-6 text-center hover:border-primary-500 hover:bg-primary-500/5 transition-all"
+                    className="w-full border-2 border-dashed border-white/10 rounded-2xl p-6 text-center hover:border-primary-500/40 hover:bg-primary-500/5 transition-all duration-300"
                   >
                     <Upload className="w-8 h-8 text-gray-500 mx-auto mb-2" />
                     <p className="text-sm text-gray-400">Click to upload files</p>

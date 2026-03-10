@@ -9,7 +9,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
 
   if (!data) {
     return (
-      <div className="glass-card glass-glow rounded-xl p-6">
+      <div className="glass-card glass-glow rounded-2xl p-6">
         <div className="flex flex-col items-center justify-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-400 mb-4"></div>
           <p className="text-gray-400">Loading score breakdown...</p>
@@ -104,7 +104,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
   return (
     <div className="space-y-6">
       {/* Overall Score */}
-      <div className="glass-card glass-glow rounded-xl p-8 border-primary-500/20">
+      <div className="glass-card glass-glow rounded-2xl p-8 border-primary-500/15">
         <div className="text-center">
           <motion.div
             initial={{ scale: 0.5, opacity: 0 }}
@@ -115,7 +115,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
               {displayScore}
             </div>
             <div className="text-gray-300 font-semibold text-lg mb-4">Authenticity Score</div>
-            <div className="inline-flex items-center space-x-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white px-8 py-3 rounded-full font-semibold shadow-lg">
+            <div className="inline-flex items-center space-x-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white px-8 py-3 rounded-2xl font-semibold shadow-lg shadow-primary-500/20">
               <Award className="w-5 h-5" />
               <span>{displayScore >= 75 ? 'Established' : displayScore >= 50 ? 'Evolving' : 'Tentative'}</span>
             </div>
@@ -125,7 +125,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
 
       {/* Insights Section */}
       {insights && (
-        <div className="glass-card glass-glow rounded-xl p-6">
+        <div className="glass-card glass-glow rounded-2xl p-6">
           <h3 className="text-2xl font-bold text-white mb-6 flex items-center">
             <Brain className="w-6 h-6 mr-2 text-purple-400" />
             Learning Insights
@@ -136,7 +136,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="glass rounded-xl p-4 border border-blue-500/20"
+              className="glass rounded-2xl p-4 border border-blue-500/15 hover:border-blue-500/25 transition-all duration-300"
             >
               <div className="flex items-center justify-between mb-2">
                 <Zap className="w-5 h-5 text-blue-400" />
@@ -160,7 +160,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
-              className="glass rounded-xl p-4 border border-green-500/20"
+              className="glass rounded-2xl p-4 border border-green-500/15 hover:border-green-500/25 transition-all duration-300"
             >
               <div className="flex items-center justify-between mb-2">
                 <Calendar className="w-5 h-5 text-green-400" />
@@ -180,7 +180,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="glass rounded-xl p-4 border border-purple-500/20"
+              className="glass rounded-2xl p-4 border border-purple-500/15 hover:border-purple-500/25 transition-all duration-300"
             >
               <div className="flex items-center justify-between mb-2">
                 <Repeat className="w-5 h-5 text-purple-400" />
@@ -203,7 +203,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="glass rounded-xl p-4 border border-orange-500/20"
+              className="glass rounded-2xl p-4 border border-orange-500/15 hover:border-orange-500/25 transition-all duration-300"
             >
               <div className="flex items-center justify-between mb-2">
                 <Clock className="w-5 h-5 text-orange-400" />
@@ -275,7 +275,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
       {/* Charts Grid */}
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Bar Chart */}
-        <div className="glass-card glass-glow rounded-xl p-6">
+        <div className="glass-card glass-glow rounded-2xl p-6">
           <h3 className="text-xl font-bold text-white mb-6">Component Breakdown</h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={chartData}>
@@ -307,7 +307,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
         </div>
 
         {/* Radar Chart */}
-        <div className="glass-card glass-glow rounded-xl p-6">
+        <div className="glass-card glass-glow rounded-2xl p-6">
           <h3 className="text-xl font-bold text-white mb-6">Skill Profile Radar</h3>
           <ResponsiveContainer width="100%" height={300}>
             <RadarChart data={radarData}>
@@ -328,7 +328,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
       </div>
 
       {/* Detailed Breakdown */}
-      <div className="glass-card glass-glow rounded-xl p-6">
+      <div className="glass-card glass-glow rounded-2xl p-6">
         <h3 className="text-xl font-bold text-white mb-6">Detailed Component Analysis</h3>
         <div className="space-y-4">
           {Object.entries(data).map(([key, value], index) => {
@@ -341,7 +341,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.1 }}
-                className="border border-white/10 rounded-lg p-4 hover:shadow-md transition-all glass"
+                className="border border-white/[0.06] rounded-2xl p-4 hover:border-white/10 hover:shadow-lg hover:shadow-black/20 transition-all duration-300 glass"
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex-1">
@@ -381,7 +381,7 @@ const ScoreBreakdown = ({ skill, data, sessions }) => {
       </div>
 
       {/* Scoring Methodology */}
-      <div className="glass rounded-xl p-6 border border-blue-500/20">
+      <div className="glass rounded-2xl p-6 border border-blue-500/15">
         <div className="flex items-start space-x-3">
           <Info className="w-6 h-6 text-blue-400 mt-0.5 flex-shrink-0" />
           <div>

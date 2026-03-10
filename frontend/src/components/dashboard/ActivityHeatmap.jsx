@@ -53,34 +53,53 @@ const ActivityHeatmap = ({ data }) => {
     <div className="space-y-6">
       {/* Stats */}
       <div className="grid md:grid-cols-4 gap-4">
-        <div className="glass-card glass-glow rounded-xl p-6">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="stat-card rounded-2xl p-6"
+        >
           <div className="flex items-center justify-between mb-2">
             <span className="text-gray-400 text-sm">Total Sessions</span>
             <Calendar className="w-5 h-5 text-blue-400" />
           </div>
           <div className="text-3xl font-bold text-white">{getTotalSessions()}</div>
           <div className="text-xs text-gray-500">Last 13 weeks</div>
-        </div>
+        </motion.div>
 
-        <div className="glass-card glass-glow rounded-xl p-6 border-orange-500/20">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="stat-card rounded-2xl p-6 border-orange-500/15"
+        >
           <div className="flex items-center justify-between mb-2">
             <span className="text-gray-300 text-sm font-medium">Current Streak</span>
             <Flame className="w-5 h-5 text-orange-400" />
           </div>
           <div className="text-3xl font-bold text-orange-400">{getStreak()}</div>
           <div className="text-xs text-gray-400">Days in a row 🔥</div>
-        </div>
+        </motion.div>
 
-        <div className="glass-card glass-glow rounded-xl p-6">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="stat-card rounded-2xl p-6"
+        >
           <div className="flex items-center justify-between mb-2">
             <span className="text-gray-400 text-sm">Best Streak</span>
             <Target className="w-5 h-5 text-purple-400" />
           </div>
           <div className="text-3xl font-bold text-white">{getBestStreak()}</div>
           <div className="text-xs text-gray-500">Personal best</div>
-        </div>
+        </motion.div>
 
-        <div className="glass-card glass-glow rounded-xl p-6">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="stat-card rounded-2xl p-6"
+        >
           <div className="flex items-center justify-between mb-2">
             <span className="text-gray-400 text-sm">Avg per Week</span>
             <TrendingUp className="w-5 h-5 text-emerald-400" />
@@ -89,11 +108,11 @@ const ActivityHeatmap = ({ data }) => {
             {Math.round(getTotalSessions() / 13)}
           </div>
           <div className="text-xs text-gray-500">Sessions</div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Horizontal Heatmap */}
-      <div className="glass-card glass-glow rounded-xl p-6">
+      <div className="glass-card glass-glow rounded-2xl p-6">
         <h3 className="text-xl font-bold text-white mb-6 flex items-center justify-between">
           <span>Activity Heatmap - Last 13 Weeks</span>
           <div className="flex items-center space-x-2">
@@ -143,14 +162,14 @@ const ActivityHeatmap = ({ data }) => {
                     return day ? (
                       <motion.div
                         key={`${weekIndex}-${dayIndex}`}
-                        whileHover={{ scale: 1.3, zIndex: 10 }}
+                        whileHover={{ scale: 1.5, zIndex: 10 }}
                         onMouseEnter={() => setHoveredDay(day)}
                         onMouseLeave={() => setHoveredDay(null)}
-                        className={`w-3 h-3 ${getColor(day.count)} rounded-sm cursor-pointer transition-all relative`}
+                        className={`w-3 h-3 ${getColor(day.count)} rounded-sm cursor-pointer transition-all duration-200 relative`}
                       >
                         {hoveredDay === day && (
                           <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 z-20 pointer-events-none">
-                            <div className="bg-gray-900 text-white text-xs rounded-lg px-3 py-2 whitespace-nowrap shadow-xl">
+                            <div className="bg-gray-900/95 backdrop-blur-md text-white text-xs rounded-xl px-3 py-2 whitespace-nowrap shadow-2xl shadow-black/40 border border-white/10">
                               <div className="font-semibold">{formatDate(day.date)}</div>
                               <div className="text-emerald-300">{day.count} session{day.count !== 1 ? 's' : ''}</div>
                               {day.sessions && day.sessions.length > 0 && (

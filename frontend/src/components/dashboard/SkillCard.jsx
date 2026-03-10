@@ -38,13 +38,13 @@ const SkillCard = ({ skill, isSelected, onClick, onDelete }) => {
   return (
     <div className="relative group">
       <motion.button
-        whileHover={{ scale: 1.02 }}
+        whileHover={{ scale: 1.02, y: -2 }}
         whileTap={{ scale: 0.98 }}
         onClick={onClick}
-        className={`w-full text-left p-4 rounded-xl transition-all ${
+        className={`w-full text-left p-4 rounded-2xl transition-all duration-300 ${
           isSelected
-            ? 'bg-primary-500/10 border border-primary-500/40 shadow-lg shadow-primary-500/10'
-            : 'glass hover:border-primary-500/20'
+            ? 'glass-card glass-glow border border-primary-500/30 shadow-lg shadow-primary-500/10'
+            : 'glass border border-white/[0.06] hover:border-primary-500/20 hover:bg-white/[0.04] hover:shadow-lg hover:shadow-primary-500/5'
         }`}
       >
         <div className="flex items-center justify-between mb-2">
@@ -56,7 +56,7 @@ const SkillCard = ({ skill, isSelected, onClick, onDelete }) => {
             )}
             <h3 className="font-semibold text-white text-sm truncate">{skill.name}</h3>
           </div>
-          <div className={`${bg} ${color} px-2 py-0.5 rounded text-xs font-bold flex-shrink-0 ml-2`}>
+          <div className={`${bg} ${color} px-2.5 py-0.5 rounded-lg text-xs font-bold flex-shrink-0 ml-2`}>
             {skill.score}
           </div>
         </div>
@@ -92,7 +92,7 @@ const SkillCard = ({ skill, isSelected, onClick, onDelete }) => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             onClick={(e) => e.stopPropagation()}
-            className="absolute inset-0 glass border border-red-500/30 rounded-xl p-3 z-10 flex flex-col justify-between"
+            className="absolute inset-0 glass-card border border-red-500/20 rounded-2xl p-3 z-10 flex flex-col justify-between shadow-lg shadow-red-500/10"
           >
             <div className="flex items-start space-x-2">
               <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />

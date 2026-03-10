@@ -15,9 +15,10 @@ const Footer = () => {
   ]
 
   return (
-    <footer className="relative overflow-hidden border-t border-white/5">
+    <footer className="relative overflow-hidden border-t border-white/[0.04]">
       {/* Gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-gradient-radial from-primary-500/5 via-transparent to-transparent pointer-events-none" />
 
       <div className="container-custom px-6 py-20 relative">
         <div className="grid md:grid-cols-4 gap-12 mb-16">
@@ -30,12 +31,12 @@ const Footer = () => {
               className="flex items-center gap-3 mb-6"
             >
               <div className="relative">
-                <div className="w-11 h-11 bg-gradient-to-br from-primary-400 to-primary-600 rounded-xl flex items-center justify-center shadow-lg shadow-primary-500/20">
+                <div className="w-11 h-11 bg-gradient-to-br from-primary-400 to-primary-600 rounded-2xl flex items-center justify-center shadow-lg shadow-primary-500/20">
                   <Lock className="w-6 h-6 text-white" />
                 </div>
-                <div className="absolute -inset-1 bg-primary-500/15 rounded-xl blur-md -z-10" />
+                <div className="absolute -inset-1.5 bg-primary-500/15 rounded-2xl blur-lg -z-10" />
               </div>
-              <span className="text-2xl font-bold gradient-text tracking-tight">Skill Ledger</span>
+              <span className="text-2xl font-bold text-shimmer tracking-tight">Skill Ledger</span>
             </motion.div>
             <p className="text-gray-500 leading-relaxed mb-8 max-w-md text-sm">
               Digital Time Capsule for Skills — Prove how you learned, not just that you claim to know it. 
@@ -46,10 +47,10 @@ const Footer = () => {
                 <motion.a
                   key={label}
                   href={href}
-                  whileHover={{ scale: 1.1, y: -2 }}
+                  whileHover={{ scale: 1.1, y: -3 }}
                   whileTap={{ scale: 0.95 }}
-                  className="glass-card w-11 h-11 flex items-center justify-center group hover:border-primary-500/30 transition-all duration-300"
-                  style={{ borderRadius: '12px' }}
+                  className="glass-card w-11 h-11 flex items-center justify-center group hover:border-primary-500/25 transition-all duration-300"
+                  style={{ borderRadius: '14px' }}
                 >
                   <Icon className="w-5 h-5 text-gray-500 group-hover:text-primary-400 transition-colors" />
                 </motion.a>

@@ -1,8 +1,23 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
-import Landing from './pages/Landing'
-import Dashboard from './pages/Dashboard'
-import CapsuleView from './pages/CapsuleView'
+
+// Lazy load pages for code splitting
+const Landing = lazy(() => import('./pages/Landing'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const CapsuleView = lazy(() => import('./pages/CapsuleView'))
+
+// Full-page loading spinner
+const PageLoader = () => (
+  <div className="min-h-screen flex items-center justify-center bg-[#0a0f1a]">
+    <div className="relative flex flex-col items-center gap-4">
+      <div className="relative">
+        <div className="animate-spin rounded-full h-12 w-12 border-2 border-primary-500/20 border-t-primary-500" />
+        <div className="absolute inset-0 rounded-full blur-md bg-primary-500/20" />
+      </div>
+      <p className="text-gray-500 text-sm animate-pulse">Loading…</p>
+    </div>
+  </div>
+)
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
@@ -58,14 +73,16 @@ function AppRoutes({ isAuthenticated, setIsAuthenticated, user, setUser }) {
   }
 
   return (
-    <Routes>
-      <Route path="/" element={<Landing setIsAuthenticated={setIsAuthenticated} />} />
-      <Route path="/capsule/:token" element={<CapsuleView />} />
-      <Route 
-        path="/dashboard/*" 
-        element={isAuthenticated ? <Dashboard user={user} onLogout={handleLogout} /> : <Navigate to="/" />} 
-      />
-    </Routes>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route path="/" element={<Landing setIsAuthenticated={setIsAuthenticated} />} />
+        <Route path="/capsule/:token" element={<CapsuleView />} />
+        <Route 
+          path="/dashboard/*" 
+          element={isAuthenticated ? <Dashboard user={user} onLogout={handleLogout} /> : <Navigate to="/" />} 
+        />
+      </Routes>
+    </Suspense>
   )
 }
 

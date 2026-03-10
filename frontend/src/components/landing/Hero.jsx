@@ -1,10 +1,11 @@
-import React, { useEffect, useRef } from 'react'
-import { motion, useScroll, useTransform } from 'framer-motion'
-import { Lock, TrendingUp, Clock, Shield, Sparkles, ArrowRight, Zap } from 'lucide-react'
+import React, { useEffect, useRef, useState, useCallback } from 'react'
+import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion'
+import { Lock, TrendingUp, Clock, Shield, Sparkles, ArrowRight, Zap, Users, BookOpen } from 'lucide-react'
 
-// Interactive particle canvas
+// ─── Interactive particle canvas (optimized) ─────────────────────────────────
 const ParticleCanvas = () => {
   const canvasRef = useRef(null)
+  const mouseRef = useRef({ x: 0, y: 0 })
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -12,7 +13,6 @@ const ParticleCanvas = () => {
     const ctx = canvas.getContext('2d')
     let animationId
     let particles = []
-    let mouse = { x: 0, y: 0 }
 
     const resize = () => {
       canvas.width = window.innerWidth
@@ -22,55 +22,61 @@ const ParticleCanvas = () => {
     window.addEventListener('resize', resize)
 
     const handleMouseMove = (e) => {
-      mouse.x = e.clientX
-      mouse.y = e.clientY
+      mouseRef.current = { x: e.clientX, y: e.clientY }
     }
-    window.addEventListener('mousemove', handleMouseMove)
+    window.addEventListener('mousemove', handleMouseMove, { passive: true })
 
     class Particle {
       constructor() {
+        this.reset()
+      }
+      reset() {
         this.x = Math.random() * canvas.width
         this.y = Math.random() * canvas.height
-        this.size = Math.random() * 2 + 0.5
-        this.speedX = (Math.random() - 0.5) * 0.5
-        this.speedY = (Math.random() - 0.5) * 0.5
-        this.opacity = Math.random() * 0.5 + 0.1
+        this.size = Math.random() * 2.5 + 0.5
+        this.speedX = (Math.random() - 0.5) * 0.4
+        this.speedY = (Math.random() - 0.5) * 0.4
+        this.opacity = Math.random() * 0.4 + 0.1
+        this.pulseSpeed = Math.random() * 0.02 + 0.005
+        this.pulseOffset = Math.random() * Math.PI * 2
       }
-      update() {
+      update(time) {
         this.x += this.speedX
         this.y += this.speedY
-        // Mouse repulsion
-        const dx = mouse.x - this.x
-        const dy = mouse.y - this.y
+        // Mouse interaction with smooth repulsion
+        const dx = mouseRef.current.x - this.x
+        const dy = mouseRef.current.y - this.y
         const dist = Math.sqrt(dx * dx + dy * dy)
-        if (dist < 150) {
-          this.x -= dx * 0.01
-          this.y -= dy * 0.01
+        if (dist < 180) {
+          const force = (180 - dist) / 180
+          this.x -= dx * force * 0.008
+          this.y -= dy * force * 0.008
         }
-        if (this.x < 0 || this.x > canvas.width) this.speedX *= -1
-        if (this.y < 0 || this.y > canvas.height) this.speedY *= -1
+        // Pulse opacity
+        this.currentOpacity = this.opacity + Math.sin(time * this.pulseSpeed + this.pulseOffset) * 0.1
+        if (this.x < -10 || this.x > canvas.width + 10) this.speedX *= -1
+        if (this.y < -10 || this.y > canvas.height + 10) this.speedY *= -1
       }
       draw() {
         ctx.beginPath()
         ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(78, 172, 188, ${this.opacity})`
+        ctx.fillStyle = `rgba(78, 172, 188, ${this.currentOpacity || this.opacity})`
         ctx.fill()
       }
     }
 
-    for (let i = 0; i < 80; i++) {
-      particles.push(new Particle())
-    }
+    const particleCount = Math.min(100, Math.floor((canvas.width * canvas.height) / 15000))
+    for (let i = 0; i < particleCount; i++) particles.push(new Particle())
 
     const connectParticles = () => {
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x
           const dy = particles[i].y - particles[j].y
-          const dist = Math.sqrt(dx * dx + dy * dy)
-          if (dist < 120) {
+          const dist = dx * dx + dy * dy
+          if (dist < 14400) {
             ctx.beginPath()
-            ctx.strokeStyle = `rgba(32, 128, 145, ${0.1 * (1 - dist / 120)})`
+            ctx.strokeStyle = `rgba(32, 128, 145, ${0.12 * (1 - Math.sqrt(dist) / 120)})`
             ctx.lineWidth = 0.5
             ctx.moveTo(particles[i].x, particles[i].y)
             ctx.lineTo(particles[j].x, particles[j].y)
@@ -80,12 +86,11 @@ const ParticleCanvas = () => {
       }
     }
 
+    let time = 0
     const animate = () => {
+      time++
       ctx.clearRect(0, 0, canvas.width, canvas.height)
-      particles.forEach(p => {
-        p.update()
-        p.draw()
-      })
+      particles.forEach(p => { p.update(time); p.draw() })
       connectParticles()
       animationId = requestAnimationFrame(animate)
     }
@@ -101,29 +106,91 @@ const ParticleCanvas = () => {
   return <canvas ref={canvasRef} className="absolute inset-0 z-0" />
 }
 
+// ─── Count-up animation component ────────────────────────────────────────────
+const CountUp = ({ end, suffix = '', duration = 2000 }) => {
+  const [count, setCount] = useState(0)
+  const ref = useRef(null)
+  const hasAnimated = useRef(false)
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !hasAnimated.current) {
+        hasAnimated.current = true
+        const startTime = performance.now()
+        const tick = (now) => {
+          const progress = Math.min((now - startTime) / duration, 1)
+          const eased = 1 - Math.pow(1 - progress, 3)
+          setCount(Math.floor(eased * end))
+          if (progress < 1) requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      }
+    }, { threshold: 0.5 })
+    if (ref.current) observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [end, duration])
+
+  return <span ref={ref}>{count}{suffix}</span>
+}
+
+// ─── Typing animation ────────────────────────────────────────────────────────
+const TypingText = ({ words, className }) => {
+  const [currentWord, setCurrentWord] = useState(0)
+  const [text, setText] = useState('')
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  useEffect(() => {
+    const word = words[currentWord]
+    const timeout = setTimeout(() => {
+      if (!isDeleting) {
+        setText(word.substring(0, text.length + 1))
+        if (text.length === word.length) {
+          setTimeout(() => setIsDeleting(true), 1800)
+        }
+      } else {
+        setText(word.substring(0, text.length - 1))
+        if (text.length === 0) {
+          setIsDeleting(false)
+          setCurrentWord((prev) => (prev + 1) % words.length)
+        }
+      }
+    }, isDeleting ? 40 : 80)
+    return () => clearTimeout(timeout)
+  }, [text, isDeleting, currentWord, words])
+
+  return (
+    <span className={className}>
+      {text}
+      <span className="animate-pulse text-primary-400">|</span>
+    </span>
+  )
+}
 
 
 const Hero = ({ onGetStarted }) => {
   const containerRef = useRef(null)
   const { scrollYProgress } = useScroll({ target: containerRef, offset: ["start start", "end start"] })
-  const y = useTransform(scrollYProgress, [0, 1], [0, 200])
+  const y = useTransform(scrollYProgress, [0, 1], [0, 250])
   const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0])
+  const scale = useTransform(scrollYProgress, [0, 0.5], [1, 0.95])
 
   const statsData = [
-    { value: '100%', label: 'Immutable', icon: Shield },
-    { value: '0', label: 'Backdating', icon: Lock },
-    { value: '∞', label: 'Credibility', icon: Sparkles },
+    { value: 100, suffix: '%', label: 'Immutable', icon: Shield, color: 'text-emerald-400' },
+    { value: 0, suffix: '', label: 'Backdating', icon: Lock, color: 'text-red-400', displayValue: '0' },
+    { value: 10, suffix: 'K+', label: 'Users Trust Us', icon: Users, color: 'text-amber-400' },
   ]
+
+  const typingWords = ['Your Real Effort', 'Your Consistency', 'Your Learning', 'Your Growth']
 
   return (
     <section ref={containerRef} className="relative min-h-screen overflow-hidden">
-      {/* Particle Background */}
       <ParticleCanvas />
 
       {/* Radial gradient overlays */}
       <div className="absolute inset-0 z-[1]">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-gradient-radial from-primary-500/10 via-transparent to-transparent" />
-        <div className="absolute bottom-0 left-0 w-[600px] h-[400px] bg-gradient-radial from-primary-600/8 via-transparent to-transparent" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[700px] bg-gradient-radial from-primary-500/8 via-transparent to-transparent" />
+        <div className="absolute bottom-0 left-0 w-[600px] h-[400px] bg-gradient-radial from-primary-600/6 via-transparent to-transparent" />
+        <div className="absolute top-1/3 right-0 w-[400px] h-[400px] bg-gradient-radial from-violet-600/5 via-transparent to-transparent" />
       </div>
 
       {/* Navigation */}
@@ -135,12 +202,12 @@ const Hero = ({ onGetStarted }) => {
           className="flex items-center gap-3"
         >
           <div className="relative">
-            <div className="w-11 h-11 bg-gradient-to-br from-primary-400 to-primary-600 rounded-xl flex items-center justify-center shadow-lg shadow-primary-500/30">
+            <div className="w-11 h-11 bg-gradient-to-br from-primary-400 to-primary-600 rounded-2xl flex items-center justify-center shadow-lg shadow-primary-500/30">
               <Lock className="w-6 h-6 text-white" />
             </div>
-            <div className="absolute -inset-1 bg-primary-500/20 rounded-xl blur-md -z-10" />
+            <div className="absolute -inset-1.5 bg-primary-500/15 rounded-2xl blur-lg -z-10" />
           </div>
-          <span className="text-2xl font-bold gradient-text tracking-tight">Skill Ledger</span>
+          <span className="text-2xl font-bold text-shimmer tracking-tight">Skill Ledger</span>
         </motion.div>
         
         <motion.button
@@ -158,9 +225,9 @@ const Hero = ({ onGetStarted }) => {
       </nav>
 
       {/* Hero Content */}
-      <motion.div style={{ y, opacity }} className="relative z-10 container-custom section-padding pt-16 pb-32">
+      <motion.div style={{ y, opacity, scale }} className="relative z-10 container-custom section-padding pt-16 pb-32">
         <div className="grid lg:grid-cols-2 gap-16 items-center">
-          {/* Left Column - Text */}
+          {/* Left Column */}
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
@@ -171,34 +238,55 @@ const Hero = ({ onGetStarted }) => {
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.3, duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass glass-glow mb-8"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full glass glass-glow mb-8 group cursor-default"
             >
-              <Zap className="w-4 h-4 text-primary-400" />
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary-400" />
+              </span>
               <span className="text-sm font-medium text-primary-300">Digital Time Capsule for Skills</span>
             </motion.div>
 
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold leading-[1.1] mb-8 tracking-tight">
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold leading-[1.08] mb-8 tracking-tight">
               <span className="text-white">Prove </span>
-              <span className="gradient-text">Your Real Effort</span>
               <br />
-              <span className="text-gray-400 text-4xl md:text-5xl lg:text-5xl font-semibold">Not Just What You Know</span>
+              <TypingText words={typingWords} className="gradient-text" />
+              <br />
+              <motion.span 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5, duration: 0.6 }}
+                className="text-gray-400 text-3xl md:text-4xl lg:text-[2.6rem] font-semibold"
+              >
+                Not Just What You Know
+              </motion.span>
             </h1>
             
-            <p className="text-lg text-gray-400 mb-10 leading-relaxed max-w-lg">
+            <motion.p 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.6, duration: 0.6 }}
+              className="text-lg text-gray-400 mb-10 leading-relaxed max-w-lg"
+            >
               Capture your learning journey in a time-ordered, tamper-proof capsule. 
               Show employers genuine effort, consistency, and progression—not just certificates.
-            </p>
+            </motion.p>
 
-            <div className="flex flex-col sm:flex-row gap-4 mb-14">
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.7, duration: 0.5 }}
+              className="flex flex-col sm:flex-row gap-4 mb-14"
+            >
               <motion.button 
-                whileHover={{ scale: 1.05, boxShadow: '0 12px 40px rgba(32, 128, 145, 0.5)' }}
+                whileHover={{ scale: 1.05, boxShadow: '0 16px 50px rgba(32, 128, 145, 0.5)' }}
                 whileTap={{ scale: 0.95 }}
                 onClick={onGetStarted} 
                 className="btn btn-primary text-lg group"
               >
                 <Sparkles className="w-5 h-5" />
                 Start Your Journey
-                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1.5" />
               </motion.button>
               <motion.a 
                 whileHover={{ scale: 1.05 }}
@@ -208,21 +296,23 @@ const Hero = ({ onGetStarted }) => {
               >
                 See How It Works
               </motion.a>
-            </div>
+            </motion.div>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-6">
+            <div className="grid grid-cols-3 gap-4">
               {statsData.map((stat, i) => (
                 <motion.div
                   key={i}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.6 + i * 0.15, duration: 0.5 }}
-                  className="glass-card glass-glow p-4 text-center shine-effect"
+                  transition={{ delay: 0.8 + i * 0.12, duration: 0.5 }}
+                  className="glass-card glass-glow p-4 text-center shine-effect group"
                 >
-                  <stat.icon className="w-5 h-5 text-primary-400 mx-auto mb-2" />
-                  <div className="text-2xl font-bold text-white counter-glow">{stat.value}</div>
-                  <div className="text-xs text-gray-400 font-medium uppercase tracking-wider">{stat.label}</div>
+                  <stat.icon className={`w-5 h-5 ${stat.color} mx-auto mb-2 group-hover:scale-110 transition-transform`} />
+                  <div className="text-2xl font-bold text-white counter-glow">
+                    {stat.displayValue !== undefined ? stat.displayValue : <CountUp end={stat.value} suffix={stat.suffix} />}
+                  </div>
+                  <div className="text-xs text-gray-400 font-medium uppercase tracking-wider mt-0.5">{stat.label}</div>
                 </motion.div>
               ))}
             </div>
@@ -232,12 +322,11 @@ const Hero = ({ onGetStarted }) => {
           <motion.div
             initial={{ opacity: 0, scale: 0.85, rotateY: -10 }}
             animate={{ opacity: 1, scale: 1, rotateY: 0 }}
-            transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}
-            className="relative"
+            transition={{ duration: 1, delay: 0.3, ease: "easeOut" }}
+            className="relative hidden lg:block"
           >
-            {/* Main Card with glass effect */}
+            {/* Main Card */}
             <div className="relative glass-card glass-glow p-8 shine-effect">
-              {/* Top shimmer bar */}
               <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary-400/50 to-transparent" />
               
               <div className="flex items-center justify-between mb-6">
@@ -248,21 +337,21 @@ const Hero = ({ onGetStarted }) => {
                 <motion.div 
                   animate={{ rotate: [0, 10, -10, 0] }}
                   transition={{ duration: 4, repeat: Infinity }}
-                  className="w-12 h-12 bg-emerald-500/20 rounded-full flex items-center justify-center border border-emerald-500/30"
+                  className="w-12 h-12 bg-emerald-500/15 rounded-2xl flex items-center justify-center border border-emerald-500/25 shadow-lg shadow-emerald-500/10"
                 >
                   <Shield className="w-6 h-6 text-emerald-400" />
                 </motion.div>
               </div>
               
               <div className="space-y-4 mb-6">
-                <div className="flex items-center gap-3 p-3 rounded-lg bg-white/5">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5 group hover:border-primary-500/20 transition-colors">
                   <Clock className="w-5 h-5 text-primary-400" />
                   <div className="flex-1">
                     <div className="text-xs text-gray-500 uppercase tracking-wider">Time Invested</div>
                     <div className="text-lg font-semibold text-white">45 minutes</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 p-3 rounded-lg bg-white/5">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5 group hover:border-primary-500/20 transition-colors">
                   <TrendingUp className="w-5 h-5 text-primary-400" />
                   <div className="flex-1">
                     <div className="text-xs text-gray-500 uppercase tracking-wider">Difficulty</div>
@@ -271,7 +360,7 @@ const Hero = ({ onGetStarted }) => {
                 </div>
               </div>
 
-              <div className="rounded-lg p-4 font-mono text-xs text-primary-300/80 bg-black/30 border border-white/5 mb-4">
+              <div className="rounded-xl p-4 font-mono text-xs text-primary-300/80 bg-black/30 border border-white/5 mb-4">
                 <span className="text-gray-500">// </span>
                 Learned about checked vs unchecked exceptions. 
                 Custom exceptions are powerful for domain-specific error handling...
@@ -288,8 +377,8 @@ const Hero = ({ onGetStarted }) => {
 
             {/* Floating Card - Score */}
             <motion.div
-              animate={{ y: [0, -12, 0] }}
-              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+              animate={{ y: [0, -14, 0] }}
+              transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
               className="absolute -top-6 -right-6 glass-card glass-glow p-4 w-44 shine-effect"
             >
               <div className="flex items-center gap-2 mb-1">
@@ -298,12 +387,11 @@ const Hero = ({ onGetStarted }) => {
               </div>
               <div className="text-3xl font-bold text-white counter-glow">87%</div>
               <div className="text-xs text-primary-400">Consistency Score</div>
-              {/* Mini progress bar */}
-              <div className="mt-2 h-1 bg-white/10 rounded-full overflow-hidden">
+              <div className="mt-2 h-1.5 bg-white/10 rounded-full overflow-hidden">
                 <motion.div 
                   initial={{ width: 0 }}
                   animate={{ width: '87%' }}
-                  transition={{ delay: 1, duration: 1.5, ease: "easeOut" }}
+                  transition={{ delay: 1.2, duration: 1.5, ease: "easeOut" }}
                   className="h-full bg-gradient-to-r from-primary-500 to-primary-300 rounded-full" 
                 />
               </div>
@@ -311,8 +399,8 @@ const Hero = ({ onGetStarted }) => {
 
             {/* Floating Card - Sessions */}
             <motion.div
-              animate={{ y: [0, 12, 0] }}
-              transition={{ duration: 3, repeat: Infinity, delay: 1, ease: "easeInOut" }}
+              animate={{ y: [0, 14, 0] }}
+              transition={{ duration: 3.5, repeat: Infinity, delay: 1.2, ease: "easeInOut" }}
               className="absolute -bottom-4 -left-6 glass-card glass-glow p-4 shine-effect"
             >
               <div className="flex items-center gap-2 mb-1">
@@ -322,11 +410,11 @@ const Hero = ({ onGetStarted }) => {
               <div className="text-xs text-gray-400">42 hours logged</div>
             </motion.div>
 
-            {/* Orbiting dot decoration */}
+            {/* Orbiting dot */}
             <motion.div
               animate={{ rotate: 360 }}
-              transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-              className="absolute top-1/2 left-1/2 w-[350px] h-[350px] -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+              transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
+              className="absolute top-1/2 left-1/2 w-[380px] h-[380px] -translate-x-1/2 -translate-y-1/2 pointer-events-none"
             >
               <div className="absolute top-0 left-1/2 -translate-x-1/2 glow-dot" />
             </motion.div>
@@ -338,14 +426,14 @@ const Hero = ({ onGetStarted }) => {
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 2 }}
+        transition={{ delay: 2.5 }}
         className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2"
       >
         <span className="text-xs text-gray-500 uppercase tracking-widest">Scroll to explore</span>
         <motion.div
           animate={{ y: [0, 8, 0] }}
           transition={{ duration: 1.5, repeat: Infinity }}
-          className="w-6 h-10 rounded-full border-2 border-gray-600 flex justify-center pt-2"
+          className="w-6 h-10 rounded-full border-2 border-gray-600/50 flex justify-center pt-2"
         >
           <motion.div className="w-1.5 h-1.5 rounded-full bg-primary-400" />
         </motion.div>
