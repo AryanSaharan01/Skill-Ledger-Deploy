@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react'
-import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion'
+import React, { useEffect, useRef, useState } from 'react'
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
 import { Lock, TrendingUp, Clock, Shield, Sparkles, ArrowRight, Zap, Users, BookOpen } from 'lucide-react'
 
 // ─── Interactive particle canvas (optimized) ─────────────────────────────────
@@ -65,7 +65,7 @@ const ParticleCanvas = () => {
       }
     }
 
-    const particleCount = Math.min(100, Math.floor((canvas.width * canvas.height) / 15000))
+    const particleCount = Math.min(72, Math.floor((canvas.width * canvas.height) / 22000))
     for (let i = 0; i < particleCount; i++) particles.push(new Particle())
 
     const connectParticles = () => {
@@ -87,11 +87,13 @@ const ParticleCanvas = () => {
     }
 
     let time = 0
+    let frameCount = 0
     const animate = () => {
       time++
+      frameCount++
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       particles.forEach(p => { p.update(time); p.draw() })
-      connectParticles()
+      if (frameCount % 2 === 0) connectParticles()
       animationId = requestAnimationFrame(animate)
     }
     animate()
@@ -133,46 +135,15 @@ const CountUp = ({ end, suffix = '', duration = 2000 }) => {
   return <span ref={ref}>{count}{suffix}</span>
 }
 
-// ─── Typing animation ────────────────────────────────────────────────────────
-const TypingText = ({ words, className }) => {
-  const [currentWord, setCurrentWord] = useState(0)
-  const [text, setText] = useState('')
-  const [isDeleting, setIsDeleting] = useState(false)
-
-  useEffect(() => {
-    const word = words[currentWord]
-    const timeout = setTimeout(() => {
-      if (!isDeleting) {
-        setText(word.substring(0, text.length + 1))
-        if (text.length === word.length) {
-          setTimeout(() => setIsDeleting(true), 1800)
-        }
-      } else {
-        setText(word.substring(0, text.length - 1))
-        if (text.length === 0) {
-          setIsDeleting(false)
-          setCurrentWord((prev) => (prev + 1) % words.length)
-        }
-      }
-    }, isDeleting ? 40 : 80)
-    return () => clearTimeout(timeout)
-  }, [text, isDeleting, currentWord, words])
-
-  return (
-    <span className={className}>
-      {text}
-      <span className="animate-pulse text-primary-400">|</span>
-    </span>
-  )
-}
 
 
 const Hero = ({ onGetStarted }) => {
   const containerRef = useRef(null)
   const { scrollYProgress } = useScroll({ target: containerRef, offset: ["start start", "end start"] })
-  const y = useTransform(scrollYProgress, [0, 1], [0, 250])
-  const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0])
-  const scale = useTransform(scrollYProgress, [0, 0.5], [1, 0.95])
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.25 })
+  const y = useTransform(smoothProgress, [0, 1], [0, 180])
+  const opacity = useTransform(smoothProgress, [0, 0.72], [1, 0])
+  const scale = useTransform(smoothProgress, [0, 0.72], [1, 0.97])
 
   const statsData = [
     { value: 100, suffix: '%', label: 'Immutable', icon: Shield, color: 'text-emerald-400' },
@@ -180,10 +151,8 @@ const Hero = ({ onGetStarted }) => {
     { value: 10, suffix: 'K+', label: 'Users Trust Us', icon: Users, color: 'text-amber-400' },
   ]
 
-  const typingWords = ['Your Real Effort', 'Your Consistency', 'Your Learning', 'Your Growth']
-
   return (
-    <section ref={containerRef} className="relative min-h-screen overflow-hidden">
+    <section ref={containerRef} className="relative min-h-[115vh] overflow-hidden">
       <ParticleCanvas />
 
       {/* Radial gradient overlays */}
@@ -225,8 +194,8 @@ const Hero = ({ onGetStarted }) => {
       </nav>
 
       {/* Hero Content */}
-      <motion.div style={{ y, opacity, scale }} className="relative z-10 container-custom section-padding pt-16 pb-32">
-        <div className="grid lg:grid-cols-2 gap-16 items-center">
+      <motion.div style={{ y, opacity, scale }} className="relative z-10 container-custom px-6 pt-8 pb-8 will-change-transform">
+        <div className="grid lg:grid-cols-2 gap-10 items-center">
           {/* Left Column */}
           <motion.div
             initial={{ opacity: 0, y: 40 }}
@@ -238,35 +207,26 @@ const Hero = ({ onGetStarted }) => {
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.3, duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full glass glass-glow mb-8 group cursor-default"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass glass-glow mb-5 group cursor-default"
             >
-              <span className="relative flex h-2.5 w-2.5">
+              <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary-400" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary-400" />
               </span>
               <span className="text-sm font-medium text-primary-300">Digital Time Capsule for Skills</span>
             </motion.div>
 
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold leading-[1.08] mb-8 tracking-tight">
-              <span className="text-white">Prove </span>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-[1.1] mb-4 tracking-tight">
+              <span className="text-white">Prove Your Real Effort,</span>
               <br />
-              <TypingText words={typingWords} className="gradient-text" />
-              <br />
-              <motion.span 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5, duration: 0.6 }}
-                className="text-gray-400 text-3xl md:text-4xl lg:text-[2.6rem] font-semibold"
-              >
-                Not Just What You Know
-              </motion.span>
+              <span className="gradient-text">Not Just What You Know</span>
             </h1>
             
             <motion.p 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 0.6, duration: 0.6 }}
-              className="text-lg text-gray-400 mb-10 leading-relaxed max-w-lg"
+              transition={{ delay: 0.5, duration: 0.6 }}
+              className="text-base text-gray-400 mb-7 leading-relaxed max-w-lg"
             >
               Capture your learning journey in a time-ordered, tamper-proof capsule. 
               Show employers genuine effort, consistency, and progression—not just certificates.
@@ -275,8 +235,8 @@ const Hero = ({ onGetStarted }) => {
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7, duration: 0.5 }}
-              className="flex flex-col sm:flex-row gap-4 mb-14"
+              transition={{ delay: 0.6, duration: 0.5 }}
+              className="flex flex-col sm:flex-row gap-3 mb-8"
             >
               <motion.button 
                 whileHover={{ scale: 1.05, boxShadow: '0 16px 50px rgba(32, 128, 145, 0.5)' }}
@@ -299,17 +259,17 @@ const Hero = ({ onGetStarted }) => {
             </motion.div>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-3">
               {statsData.map((stat, i) => (
                 <motion.div
                   key={i}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.8 + i * 0.12, duration: 0.5 }}
-                  className="glass-card glass-glow p-4 text-center shine-effect group"
+                  transition={{ delay: 0.75 + i * 0.1, duration: 0.5 }}
+                  className="glass-card glass-glow p-3 text-center shine-effect group"
                 >
-                  <stat.icon className={`w-5 h-5 ${stat.color} mx-auto mb-2`} />
-                  <div className="text-2xl font-bold text-white counter-glow">
+                  <stat.icon className={`w-4 h-4 ${stat.color} mx-auto mb-1.5`} />
+                  <div className="text-xl font-bold text-white counter-glow">
                     {stat.displayValue !== undefined ? stat.displayValue : <CountUp end={stat.value} suffix={stat.suffix} />}
                   </div>
                   <div className="text-xs text-gray-400 font-medium uppercase tracking-wider mt-0.5">{stat.label}</div>

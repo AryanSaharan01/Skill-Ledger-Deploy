@@ -1,16 +1,23 @@
 const router = require('express').Router();
 const { body } = require('express-validator');
 const { query, getClient } = require('../config/db');
+const multer = require('multer');
 const { success, paginated } = require('../utils/response');
 const { authenticate } = require('../middleware/auth');
 const validate = require('../middleware/validate');
-const { NotFoundError } = require('../utils/errors');
+const { NotFoundError, AppError } = require('../utils/errors');
 const { buildContentHash, buildEntryHash } = require('../utils/wallet');
 const phaseService = require('../services/phase.service');
 const xpService = require('../services/xp.service');
 const achievementService = require('../services/achievement.service');
 const streakService = require('../services/streak.service');
 const aiService = require('../services/ai.service');
+const appwriteService = require('../services/appwrite.service');
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 
 // GET /api/sessions?skillId=&page=&limit=
 router.get('/', authenticate, async (req, res, next) => {
@@ -26,7 +33,7 @@ router.get('/', authenticate, async (req, res, next) => {
 
     const { rows } = await query(
       `SELECT s.*, array_agg(
-         json_build_object('id', p.id, 'type', p.type, 'name', p.name, 'path', p.path, 'repo_name', p.repo_name, 'file_type', p.file_type)
+        json_build_object('id', p.id, 'type', p.type, 'name', p.name, 'path', p.path, 'repo_name', p.repo_name, 'file_type', p.file_type, 'file_url', p.file_url, 'file_hash', p.file_hash)
        ) FILTER (WHERE p.id IS NOT NULL) AS proof_of_work
        FROM sessions s
        LEFT JOIN proof_of_work p ON p.session_id = s.id
@@ -44,6 +51,29 @@ router.get('/', authenticate, async (req, res, next) => {
 
     paginated(res, rows, parseInt(countRows[0].count), page, limit);
   } catch (err) { next(err); }
+});
+
+// POST /api/sessions/upload-proof
+router.post('/upload-proof', authenticate, upload.single('file'), async (req, res, next) => {
+  try {
+    const { skillId } = req.body;
+    if (!skillId) throw new AppError('skillId is required', 400);
+    if (!req.file) throw new AppError('File is required', 400);
+
+    const { rows: skillRows } = await query(
+      'SELECT id, category FROM skills WHERE id = $1 AND user_id = $2',
+      [skillId, req.user.id]
+    );
+    if (!skillRows[0]) throw new NotFoundError('Skill');
+    if (skillRows[0].category === 'coding') {
+      throw new AppError('Appwrite upload is only supported for non-coding skills', 400);
+    }
+
+    const uploaded = await appwriteService.uploadProofFile(req.file, req.user.id, skillId);
+    success(res, uploaded, 'File uploaded successfully', 201);
+  } catch (err) {
+    next(err);
+  }
 });
 
 // POST /api/sessions
@@ -110,13 +140,20 @@ router.post('/',
       // Insert proof of work
       if (proofOfWork.length > 0) {
         const powValues = proofOfWork.map((p, i) =>
-          `($${i * 6 + 1}, $${i * 6 + 2}, $${i * 6 + 3}, $${i * 6 + 4}, $${i * 6 + 5}, $${i * 6 + 6})`
+          `($${i * 8 + 1}, $${i * 8 + 2}, $${i * 8 + 3}, $${i * 8 + 4}, $${i * 8 + 5}, $${i * 8 + 6}, $${i * 8 + 7}, $${i * 8 + 8})`
         ).join(',');
         const powParams = proofOfWork.flatMap(p => [
-          session.id, p.type, p.name, p.path || null, p.repoName || null, p.fileType || null,
+          session.id,
+          p.type,
+          p.name,
+          p.path || null,
+          p.repoName || p.repo_name || null,
+          p.fileType || p.file_type || null,
+          p.fileUrl || p.file_url || null,
+          p.fileHash || p.file_hash || null,
         ]);
         await client.query(
-          `INSERT INTO proof_of_work (session_id, type, name, path, repo_name, file_type) VALUES ${powValues}`,
+          `INSERT INTO proof_of_work (session_id, type, name, path, repo_name, file_type, file_url, file_hash) VALUES ${powValues}`,
           powParams
         );
       }
@@ -166,7 +203,7 @@ router.get('/:id', authenticate, async (req, res, next) => {
   try {
     const { rows } = await query(
       `SELECT s.*, array_agg(
-         json_build_object('id', p.id, 'type', p.type, 'name', p.name, 'path', p.path, 'repo_name', p.repo_name)
+        json_build_object('id', p.id, 'type', p.type, 'name', p.name, 'path', p.path, 'repo_name', p.repo_name, 'file_type', p.file_type, 'file_url', p.file_url, 'file_hash', p.file_hash)
        ) FILTER (WHERE p.id IS NOT NULL) AS proof_of_work
        FROM sessions s
        LEFT JOIN proof_of_work p ON p.session_id = s.id

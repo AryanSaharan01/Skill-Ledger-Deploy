@@ -4,27 +4,27 @@ import { Quote, Star } from 'lucide-react'
 
 const testimonials = [
   {
-    name: 'Rajesh Kumar',
+    name: 'Tarun',
     role: 'Software Developer',
     company: 'Tech Startup',
     content: 'Skill Ledger helped me prove my self-learning journey to recruiters. They could see my consistency and progression, not just final projects.',
-    avatar: 'RK',
+    avatar: 'T',
     gradient: 'from-primary-400 to-emerald-400'
   },
   {
-    name: 'Ananya Singh',
+    name: 'Shubham',
     role: 'Data Science Student',
     company: 'IIT Delhi',
     content: 'Unlike certificates, Skill Ledger shows the struggle, the revisits, the growth. It made my learning story credible and authentic.',
-    avatar: 'AS',
+    avatar: 'S',
     gradient: 'from-violet-400 to-pink-400'
   },
   {
-    name: 'Michael Chen',
+    name: 'Aryan',
     role: 'Hiring Manager',
     company: 'Fortune 500',
     content: 'We use Skill Ledger capsules to verify candidates. It reveals discipline and genuine effort—far better than resumes alone.',
-    avatar: 'MC',
+    avatar: 'A',
     gradient: 'from-amber-400 to-orange-400'
   }
 ]

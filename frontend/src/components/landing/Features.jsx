@@ -63,14 +63,14 @@ const features = [
 const FeatureCard = ({ feature, index }) => {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 50 }}
+      initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
-      transition={{ delay: index * 0.08, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className="group"
+      transition={{ delay: index * 0.06, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className="group transform-gpu will-change-transform"
     >
       <div 
-        className="glass-card p-8 h-full shine-effect"
+        className="glass-card p-8 h-full shine-effect transition-all duration-300"
         style={{
           boxShadow: `0 8px 32px ${feature.shadowColor}, 0 4px 12px rgba(0,0,0,0.3)`,
         }}

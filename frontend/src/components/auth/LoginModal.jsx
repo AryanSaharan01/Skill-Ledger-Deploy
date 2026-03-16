@@ -58,11 +58,6 @@ const LoginModal = ({ isOpen, onClose, setIsAuthenticated }) => {
   }
 
   const handleOTPSuccess = (userData) => {
-    // JWT token is already saved to localStorage by verifyOTP (for real users)
-    // For demo accounts, set a placeholder so auth state is consistent
-    if (!localStorage.getItem('dtcs_token')) {
-      localStorage.setItem('dtcs_token', 'demo-token-' + Date.now())
-    }
     localStorage.setItem('dtcs_user', JSON.stringify(userData))
     if (setIsAuthenticated) setIsAuthenticated(true)
     onClose()
@@ -158,15 +153,6 @@ const LoginModal = ({ isOpen, onClose, setIsAuthenticated }) => {
                       )}
                     </button>
                   </form>
-
-                  <div className="mt-6 text-center text-sm text-gray-500">
-                    <p className="font-semibold text-gray-300 mb-2">Try a Demo Account:</p>
-                    <div className="glass rounded-xl p-3 space-y-1 text-gray-400 text-xs">
-                      <p><strong className="text-gray-300">demo@skillledger.com</strong> — existing user (OTP: 123456)</p>
-                      <p><strong className="text-gray-300">test@skillledger.com</strong> — existing user (any OTP)</p>
-                      <p className="text-gray-600 text-xs mt-2">Any other email → real signup via email OTP</p>
-                    </div>
-                  </div>
                 </>
               )}
 

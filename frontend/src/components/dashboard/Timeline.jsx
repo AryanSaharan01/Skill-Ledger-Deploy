@@ -85,9 +85,6 @@ const Timeline = ({ sessions }) => {
           className="relative overflow-auto"
           style={{ maxHeight: '600px' }}
         >
-          {/* Vertical line */}
-          <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-gradient-to-b from-purple-300/50 via-blue-300/50 to-green-300/50" />
-
           <div
             style={{
               height: `${virtualizer.getTotalSize()}px`,
@@ -97,6 +94,7 @@ const Timeline = ({ sessions }) => {
           >
             {virtualizer.getVirtualItems().map((virtualRow) => {
               const session = sortedSessions[virtualRow.index]
+              const isLastSession = virtualRow.index === sortedSessions.length - 1
               return (
                 <div
                   key={session.id}
@@ -110,8 +108,15 @@ const Timeline = ({ sessions }) => {
                   }}
                   className="pl-16 pr-2 py-3"
                 >
+                  {!isLastSession && (
+                    <div
+                      className="absolute left-4 top-4 -translate-x-1/2 w-0.5 bg-gradient-to-b from-purple-300/60 via-blue-300/60 to-green-300/60 z-0"
+                      style={{ height: `${virtualRow.size}px` }}
+                    />
+                  )}
+
                   {/* Phase dot */}
-                  <div className={`absolute left-3 top-4 w-6 h-6 rounded-full ${getPhaseColor(session.phase)} border-4 border-[#0c0a13] shadow-lg`} />
+                  <div className={`absolute left-4 top-4 -translate-x-1/2 w-6 h-6 rounded-full ${getPhaseColor(session.phase)} border-4 border-[#0c0a13] shadow-lg z-10`} />
 
                   <button
                     onClick={() => setSelectedSession(session)}

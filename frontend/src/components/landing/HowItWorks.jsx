@@ -54,10 +54,10 @@ const StepCard = ({ step, index }) => {
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 50, scale: 0.95 }}
+      initial={{ opacity: 0, y: 24, scale: 0.98 }}
       animate={isInView ? { opacity: 1, y: 0, scale: 1 } : {}}
-      transition={{ delay: index * 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className="relative group"
+      transition={{ delay: index * 0.07, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      className="relative group transform-gpu will-change-transform"
     >
       {/* Connector line between cards */}
       {index < steps.length - 1 && index % 3 !== 2 && (
@@ -71,7 +71,7 @@ const StepCard = ({ step, index }) => {
         </div>
       )}
       
-      <div className="glass-card glass-glow p-8 h-full shine-effect">
+      <div className="glass-card glass-glow p-8 h-full shine-effect transition-all duration-300">
         <div className="flex items-center gap-4 mb-6">
           <div className="relative">
             <div className={`w-14 h-14 bg-gradient-to-br ${step.color} rounded-2xl flex items-center justify-center shadow-lg`}>

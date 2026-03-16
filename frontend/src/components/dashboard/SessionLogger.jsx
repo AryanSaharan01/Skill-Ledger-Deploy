@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Clock, FileText, Loader, Calendar, Target, Paperclip, Github, Upload, Folder, ChevronRight, ChevronDown, File, Image, Trash2, AlertCircle } from 'lucide-react'
-import { getGitHubTree } from '../../services/api'
+import { getGitHubTree, uploadSessionProofFile } from '../../services/api'
 import { useDebouncedCallback } from '../../utils/hooks'
 
 const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConnected = false, availableRepos = [] }) => {
@@ -16,6 +16,7 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
   })
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState({})
+  const [submitError, setSubmitError] = useState('')
   const [showProofOfWork, setShowProofOfWork] = useState(false)
   const [expandedFolders, setExpandedFolders] = useState({})
   const [selectedGitHubFiles, setSelectedGitHubFiles] = useState([])
@@ -167,12 +168,28 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
       return
     }
 
+  setSubmitError('')
     setLoading(true)
     try {
+      const uploadedProofs = isCodingSkill
+        ? []
+        : await Promise.all(
+            uploadedFiles.map(async (file) => {
+              const uploaded = await uploadSessionProofFile(formData.skillId, file.file)
+              return {
+                type: 'upload',
+                name: uploaded.name || file.name,
+                fileType: uploaded.fileType || file.fileType,
+                fileUrl: uploaded.fileUrl,
+                fileHash: uploaded.fileHash,
+              }
+            })
+          )
+
       // Combine all proof of work files
       const allProofOfWork = [
         ...selectedGitHubFiles,
-        ...uploadedFiles.map(f => ({ name: f.name, type: 'upload', fileType: f.fileType }))
+        ...uploadedProofs
       ]
       
       // Update timestamp to current time when submitting
@@ -184,6 +201,7 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
       await onSubmit(submitData)
     } catch (error) {
       console.error('Failed to create session:', error)
+      setSubmitError(error?.message || 'Failed to log session. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -232,7 +250,7 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
               </label>
               <select
                 value={formData.skillId || ''}
-                onChange={(e) => handleChange('skillId', parseInt(e.target.value))}
+                onChange={(e) => handleChange('skillId', e.target.value)}
                 className={`w-full px-4 py-3 bg-white/5 border rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all text-white ${
                   errors.skill ? 'border-red-500' : 'border-white/10 hover:border-white/20'
                 }`}
@@ -524,6 +542,12 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
               )}
             </div>
 
+            {submitError && (
+              <div className="bg-red-500/10 border border-red-500/20 text-red-300 px-4 py-3 rounded-xl text-sm">
+                {submitError}
+              </div>
+            )}
+
             {/* Submit */}
             <div className="flex space-x-3 pt-4">
               <button
@@ -547,76 +571,77 @@ const SessionLogger = ({ onClose, onSubmit, skills, selectedSkillId, githubConne
     </AnimatePresence>
   )
 
-  // Render a flat list from GitHub as an indented tree using path depth
+  // Render the already-nested tree returned by the API backend.
+  // The backend builds a nested structure (each dir node has a `children` array),
+  // so we just recurse into it directly — no re-flattening needed.
   function renderFileTree(items) {
     if (!items || items.length === 0) return <p className="text-xs text-gray-400 p-3">No files found.</p>
 
-    // Build nested structure from flat array
-    const buildNested = (flatItems) => {
-      const root = []
-      const map = {}
-      flatItems.forEach(item => {
-        map[item.path] = { ...item, children: [] }
-      })
-      flatItems.forEach(item => {
-        const parts = item.path.split('/')
-        if (parts.length === 1) {
-          root.push(map[item.path])
-        } else {
-          const parentPath = parts.slice(0, -1).join('/')
-          if (map[parentPath]) map[parentPath].children.push(map[item.path])
-        }
-      })
-      return root
-    }
+    const renderNode = (node, depth = 0) => {
+      const isSelected = selectedGitHubFiles.some(f => f.path === node.path)
+      const indent = depth * 16
 
-    const nested = buildNested(items)
-
-    const renderNode = (node) => (
-      <div key={node.path}>
-        {node.type === 'dir' ? (
-          <div>
+      if (node.type === 'dir') {
+        const isOpen = !!expandedFolders[node.path]
+        const hasChildren = node.children && node.children.length > 0
+        return (
+          <div key={node.path}>
             <button
               type="button"
               onClick={() => toggleFolder(node.path)}
-              className="w-full flex items-center space-x-2 px-3 py-1.5 hover:bg-white/5 text-left"
+              className="w-full flex items-center space-x-2 px-3 py-1.5 hover:bg-white/5 text-left rounded"
+              style={{ paddingLeft: `${12 + indent}px` }}
             >
-              {expandedFolders[node.path] ? (
-                <ChevronDown className="w-4 h-4 text-gray-400" />
+              {isOpen ? (
+                <ChevronDown className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
               ) : (
-                <ChevronRight className="w-4 h-4 text-gray-400" />
+                <ChevronRight className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
               )}
-              <Folder className="w-4 h-4 text-yellow-500" />
-              <span className="text-gray-300 text-sm">{node.name}</span>
+              <Folder className={`w-4 h-4 flex-shrink-0 ${isOpen ? 'text-yellow-400' : 'text-yellow-500/70'}`} />
+              <span className="text-gray-300 text-sm truncate">{node.name}</span>
+              {hasChildren && (
+                <span className="ml-auto text-gray-600 text-xs flex-shrink-0">{node.children.length}</span>
+              )}
             </button>
-            {expandedFolders[node.path] && node.children?.length > 0 && (
-              <div className="ml-4">
-                {node.children.map(child => renderNode(child))}
+            {isOpen && hasChildren && (
+              <div>
+                {node.children.map(child => renderNode(child, depth + 1))}
               </div>
             )}
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => toggleGitHubFileSelection(node)}
-            className={`w-full flex items-center space-x-2 px-3 py-1.5 hover:bg-white/5 text-left ${
-              selectedGitHubFiles.some(f => f.path === node.path) ? 'bg-blue-500/10' : ''
-            }`}
-          >
-            <span className="w-4" />
-            <File className={`w-4 h-4 ${selectedGitHubFiles.some(f => f.path === node.path) ? 'text-blue-400' : 'text-gray-500'}`} />
-            <span className={`text-sm ${selectedGitHubFiles.some(f => f.path === node.path) ? 'text-blue-400 font-medium' : 'text-gray-300'}`}>
-              {node.name}
-            </span>
-            {selectedGitHubFiles.some(f => f.path === node.path) && (
-              <span className="ml-auto text-blue-600 text-xs">✓</span>
+            {isOpen && !hasChildren && (
+              <p className="text-xs text-gray-600 italic py-1" style={{ paddingLeft: `${28 + indent}px` }}>
+                Empty folder
+              </p>
             )}
-          </button>
-        )}
-      </div>
-    )
+          </div>
+        )
+      }
 
-    return <div className="text-sm">{nested.map(node => renderNode(node))}</div>
+      // File node
+      return (
+        <button
+          key={node.path}
+          type="button"
+          onClick={() => toggleGitHubFileSelection(node)}
+          className={`w-full flex items-center space-x-2 py-1.5 rounded text-left transition-colors ${
+            isSelected
+              ? 'bg-primary-500/15 text-primary-300'
+              : 'hover:bg-white/5 text-gray-300'
+          }`}
+          style={{ paddingLeft: `${28 + indent}px`, paddingRight: '12px' }}
+        >
+          <File className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-primary-400' : 'text-gray-500'}`} />
+          <span className={`text-sm truncate flex-1 ${isSelected ? 'font-medium' : ''}`}>
+            {node.name}
+          </span>
+          {isSelected && (
+            <span className="text-primary-400 text-xs flex-shrink-0">✓</span>
+          )}
+        </button>
+      )
+    }
+
+    return <div className="text-sm py-1">{items.map(node => renderNode(node, 0))}</div>
   }
 }
 

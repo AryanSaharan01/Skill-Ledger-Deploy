@@ -26,11 +26,19 @@ const generate = async (userId, skillId) => {
     [userId, skillId]
   );
   if (existing.rows[0]) {
+    const existingMetadata = existing.rows[0].metadata || {};
+    const certUrl = `${process.env.APP_URL}/certificate/${existing.rows[0].cert_token}`;
     return {
       certToken: existing.rows[0].cert_token,
-      url: `${process.env.APP_URL}/certificate/${existing.rows[0].cert_token}`,
+      url: certUrl,
       imageUrl: existing.rows[0].image_url,
       issuedAt: existing.rows[0].issued_at,
+      linkedInShareUrl: buildLinkedInShareUrl({
+        issuer: existingMetadata.issuer || process.env.CERT_ISSUER || 'DTCS Skill Ledger',
+        skillName: existingMetadata.skillName || 'Skill Certificate',
+        issuedAt: existingMetadata.issuedAt || existing.rows[0].issued_at,
+        verifyUrl: existingMetadata.verifyUrl || certUrl,
+      }, certUrl),
     };
   }
 

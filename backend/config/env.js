@@ -13,3 +13,15 @@ required.forEach((key) => {
     console.warn(`⚠️  Missing env variable: ${key}`);
   }
 });
+
+const appwriteVars = [
+  'APPWRITE_ENDPOINT',
+  'APPWRITE_PROJECT_ID',
+  'APPWRITE_API_KEY',
+  'APPWRITE_BUCKET_ID',
+];
+
+const providedCount = appwriteVars.filter((key) => !!process.env[key]).length;
+if (providedCount > 0 && providedCount < appwriteVars.length) {
+  console.warn('⚠️  Incomplete Appwrite configuration. Set APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID, APPWRITE_API_KEY, APPWRITE_BUCKET_ID.');
+}

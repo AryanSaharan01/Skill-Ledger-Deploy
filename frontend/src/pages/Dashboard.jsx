@@ -27,23 +27,10 @@ const SubViewLoader = () => (
   </div>
 )
 
-const DEMO_EMAILS = ['demo@skillledger.com', 'test@skillledger.com']
-
 const Dashboard = ({ user, onLogout }) => {
-  const isDemo = DEMO_EMAILS.includes(user?.email)
-
-  // Load from sessionStorage ONLY for demo users
-  const [skills, setSkills] = useState(() => {
-    if (!isDemo) return []
-    const saved = sessionStorage.getItem('skillLedgerSkills')
-    return saved ? JSON.parse(saved) : []
-  })
+  const [skills, setSkills] = useState([])
   const [selectedSkill, setSelectedSkill] = useState(null)
-  const [sessions, setSessions] = useState(() => {
-    if (!isDemo) return []
-    const saved = sessionStorage.getItem('skillLedgerSessions')
-    return saved ? JSON.parse(saved) : []
-  })
+  const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
   const [showSessionLogger, setShowSessionLogger] = useState(false)
   const [showAddSkill, setShowAddSkill] = useState(false)
@@ -57,19 +44,6 @@ const Dashboard = ({ user, onLogout }) => {
   const [githubConnected, setGithubConnected] = useState(false)
   const [githubLogin, setGithubLogin] = useState(null)
   const [availableRepos, setAvailableRepos] = useState([])
-
-  // Save to sessionStorage whenever skills or sessions change
-  useEffect(() => {
-    if (skills.length > 0) {
-      sessionStorage.setItem('skillLedgerSkills', JSON.stringify(skills))
-    }
-  }, [skills])
-
-  useEffect(() => {
-    if (sessions.length > 0) {
-      sessionStorage.setItem('skillLedgerSessions', JSON.stringify(sessions))
-    }
-  }, [sessions])
 
   useEffect(() => {
     loadInitialData()
@@ -103,20 +77,6 @@ const Dashboard = ({ user, onLogout }) => {
 
   const loadInitialData = async () => {
     try {
-      if (isDemo) {
-        // Demo users: try sessionStorage cache first
-        const savedSkills = sessionStorage.getItem('skillLedgerSkills')
-        const savedSessions = sessionStorage.getItem('skillLedgerSessions')
-        if (savedSkills && savedSessions) {
-          const parsedSkills = JSON.parse(savedSkills)
-          const parsedSessions = JSON.parse(savedSessions)
-          setSkills(parsedSkills)
-          setSessions(parsedSessions)
-          if (parsedSkills.length > 0) setSelectedSkill(parsedSkills[0])
-          return
-        }
-      }
-      // Real users (and demo fallback): always fetch from API
       const data = await getSkills()
       const safeSkills = Array.isArray(data) ? data : []
       setSkills(safeSkills)
@@ -130,14 +90,6 @@ const Dashboard = ({ user, onLogout }) => {
 
   const loadSessions = async (skillId) => {
     try {
-      if (isDemo) {
-        const savedSessions = sessionStorage.getItem('skillLedgerSessions')
-        if (savedSessions) {
-          const allSessions = JSON.parse(savedSessions)
-          setSessions(allSessions.filter(s => s.skillId === skillId))
-          return
-        }
-      }
       const data = await getSessions(skillId)
       setSessions(data)
     } catch (error) {
@@ -168,7 +120,6 @@ const Dashboard = ({ user, onLogout }) => {
     if (!newSkill) return
     const updatedSkills = [...skills, newSkill]
     setSkills(updatedSkills)
-    if (isDemo) sessionStorage.setItem('skillLedgerSkills', JSON.stringify(updatedSkills))
     setSelectedSkill(newSkill)
     setShowAddSkill(false)
   }
@@ -177,7 +128,6 @@ const Dashboard = ({ user, onLogout }) => {
     await deleteSkill(skillId) // throws on error — SkillCard handles it
     const updatedSkills = skills.filter(s => s.id !== skillId)
     setSkills(updatedSkills)
-    if (isDemo) sessionStorage.setItem('skillLedgerSkills', JSON.stringify(updatedSkills))
     if (selectedSkill?.id === skillId) {
       setSelectedSkill(updatedSkills.length > 0 ? updatedSkills[0] : null)
     }
@@ -209,13 +159,7 @@ const Dashboard = ({ user, onLogout }) => {
 
   const handleCreateSession = async (sessionData) => {
     try {
-      const newSession = await createSession(sessionData)
-
-      if (isDemo) {
-        // Demo: persist in sessionStorage
-        const allSavedSessions = JSON.parse(sessionStorage.getItem('skillLedgerSessions') || '[]')
-        sessionStorage.setItem('skillLedgerSessions', JSON.stringify([...allSavedSessions, newSession]))
-      }
+      await createSession(sessionData)
 
       // Refresh sessions from source
       await loadSessions(sessionData.skillId)
@@ -232,11 +176,11 @@ const Dashboard = ({ user, onLogout }) => {
         return skill
       })
       setSkills(updatedSkills)
-      if (isDemo) sessionStorage.setItem('skillLedgerSkills', JSON.stringify(updatedSkills))
 
       setShowSessionLogger(false)
     } catch (error) {
       console.error('Failed to create session:', error)
+      throw error
     }
   }
 
