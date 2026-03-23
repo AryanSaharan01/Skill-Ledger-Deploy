@@ -3,14 +3,14 @@ const { body } = require('express-validator');
 const rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const nodemailer = require('nodemailer');
+const { BrevoClient } = require('@getbrevo/brevo');
 
 const { query } = require('../config/db');
 const { success, error } = require('../utils/response');
 const { generateOTP } = require('../utils/wallet');
 const validate = require('../middleware/validate');
 const { authenticate } = require('../middleware/auth');
-const { ValidationError, NotFoundError } = require('../utils/errors');
+const { AppError, ValidationError, NotFoundError } = require('../utils/errors');
 
 // Strict rate limit for OTP endpoints
 const otpLimiter = rateLimit({
@@ -19,19 +19,43 @@ const otpLimiter = rateLimit({
   message: { success: false, message: 'Too many OTP requests. Try again in 15 minutes.' },
 });
 
-// ─── SMTP Transporter ────────────────────────────────────────────────────────
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: parseInt(process.env.SMTP_PORT || '587'),
-  secure: process.env.SMTP_SECURE === 'true',
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-  tls: {
-    rejectUnauthorized: false, // needed for some Gmail/SMTP setups
-  },
+const brevoClient = new BrevoClient({
+  apiKey: process.env.BREVO_API_KEY || '',
 });
+
+const sendOtpEmail = async ({ to, subject, htmlContent }) => {
+  const senderEmail = process.env.BREVO_SENDER_EMAIL;
+  const senderName = process.env.BREVO_SENDER_NAME || 'DTCS Skill Ledger';
+
+  if (!process.env.BREVO_API_KEY) {
+    throw new ValidationError('Email service is not configured (missing BREVO_API_KEY).');
+  }
+
+  if (!senderEmail) {
+    throw new ValidationError('Email service is not configured (missing BREVO_SENDER_EMAIL).');
+  }
+
+  try {
+    await brevoClient.transactionalEmails.sendTransacEmail({
+      subject,
+      htmlContent,
+      sender: { name: senderName, email: senderEmail },
+      to: [{ email: to }],
+    });
+  } catch (err) {
+    const brevoCode = err?.body?.code || err?.code;
+    const brevoMessage = err?.body?.message || err?.message || 'Brevo email send failed.';
+
+    if (String(brevoCode).toLowerCase() === 'unauthorized' || err?.statusCode === 401) {
+      throw new AppError(
+        'Brevo rejected this server IP. Add your backend public IP in Brevo Security > Authorised IPs, or disable IP restriction for development.',
+        502
+      );
+    }
+
+    throw new AppError(`OTP email delivery failed: ${brevoMessage}`, 502);
+  }
+};
 
 // POST /api/auth/send-otp
 router.post('/send-otp',
@@ -143,11 +167,10 @@ router.post('/send-otp',
 </body>
 </html>`;
 
-      await transporter.sendMail({
-        from: process.env.SMTP_FROM,
+      await sendOtpEmail({
         to: email,
         subject,
-        html: emailHtml,
+        htmlContent: emailHtml,
       });
 
       success(res, { email, isNewUser }, isNewUser ? 'OTP sent. Complete your signup.' : 'OTP sent successfully');

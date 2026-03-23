@@ -179,7 +179,7 @@ router.post('/',
       await client.query('UPDATE users SET total_xp = total_xp + $1 WHERE id = $2', [xpEarned, req.user.id]);
 
       // AI score for writing skills (async, non-blocking)
-      if (skill.category === 'writing' && process.env.OPENAI_API_KEY) {
+      if (skill.category === 'writing') {
         aiService.scoreWritingNotes(session.id, notes, topic).catch(console.error);
       }
 

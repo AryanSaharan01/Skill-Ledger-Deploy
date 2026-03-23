@@ -88,6 +88,21 @@ const CHECKS = [
     },
   },
   {
+    key: 'ai_scored',
+    check: async (client, userId) => {
+      const { rows } = await client.query(
+        `SELECT COUNT(*)
+         FROM sessions s
+         JOIN skills sk ON sk.id = s.skill_id
+         WHERE s.user_id = $1
+           AND sk.category = 'writing'
+           AND s.ai_score IS NOT NULL`,
+        [userId]
+      );
+      return parseInt(rows[0].count) >= 1;
+    },
+  },
+  {
     key: 'score_80',
     check: async (client, userId) => {
       const { rows } = await client.query('SELECT MAX(score) FROM skills WHERE user_id = $1', [userId]);
@@ -105,6 +120,9 @@ const CHECKS = [
 
 const check = async (client, userId) => {
   try {
+    const { rows: defs } = await client.query('SELECT key FROM achievement_definitions');
+    const validKeys = new Set(defs.map(r => r.key));
+
     const { rows: earned } = await client.query(
       'SELECT achievement_key FROM user_achievements WHERE user_id = $1',
       [userId]
@@ -112,6 +130,9 @@ const check = async (client, userId) => {
     const earnedSet = new Set(earned.map(r => r.achievement_key));
 
     for (const achievement of CHECKS) {
+      if (!validKeys.has(achievement.key)) {
+        continue;
+      }
       if (earnedSet.has(achievement.key)) continue;
       const met = await achievement.check(client, userId);
       if (met) {
