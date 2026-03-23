@@ -2,9 +2,9 @@ require('dotenv').config();
 const { BrevoClient } = require('@getbrevo/brevo');
 const fs = require('fs');
 
-const log = (msg) => { console.log(msg); fs.appendFileSync('smtp-result.txt', msg + '\n'); };
+const log = (msg) => { console.log(msg); fs.appendFileSync('brevo-result.txt', msg + '\n'); };
 
-fs.writeFileSync('smtp-result.txt', '');
+fs.writeFileSync('brevo-result.txt', '');
 log('BREVO_API_KEY length: ' + (process.env.BREVO_API_KEY ? process.env.BREVO_API_KEY.length : 'NOT SET'));
 log('BREVO_SENDER_EMAIL: ' + (process.env.BREVO_SENDER_EMAIL || 'NOT SET'));
 

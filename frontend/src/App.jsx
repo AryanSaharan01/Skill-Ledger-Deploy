@@ -20,26 +20,37 @@ const PageLoader = () => (
 )
 
 function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [user, setUser] = useState(null)
-
-  useEffect(() => {
-    // Check if user is authenticated (token in localStorage)
+  const [authState, setAuthState] = useState(() => {
     const token = localStorage.getItem('dtcs_token')
     const userData = localStorage.getItem('dtcs_user')
-    
-    if (token && userData) {
-      setIsAuthenticated(true)
-      setUser(JSON.parse(userData))
+
+    if (!token || !userData) {
+      return { isAuthenticated: false, user: null }
     }
-  }, [])
+
+    try {
+      return { isAuthenticated: true, user: JSON.parse(userData) }
+    } catch {
+      localStorage.removeItem('dtcs_token')
+      localStorage.removeItem('dtcs_user')
+      return { isAuthenticated: false, user: null }
+    }
+  })
+
+  const setIsAuthenticated = (value) => {
+    setAuthState((prev) => ({ ...prev, isAuthenticated: value }))
+  }
+
+  const setUser = (value) => {
+    setAuthState((prev) => ({ ...prev, user: value }))
+  }
 
   return (
     <Router>
       <AppRoutes 
-        isAuthenticated={isAuthenticated} 
+        isAuthenticated={authState.isAuthenticated}
         setIsAuthenticated={setIsAuthenticated}
-        user={user}
+        user={authState.user}
         setUser={setUser}
       />
     </Router>

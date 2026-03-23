@@ -6,11 +6,11 @@ const jwt = require('jsonwebtoken');
 const { BrevoClient } = require('@getbrevo/brevo');
 
 const { query } = require('../config/db');
-const { success, error } = require('../utils/response');
+const { success } = require('../utils/response');
 const { generateOTP } = require('../utils/wallet');
 const validate = require('../middleware/validate');
 const { authenticate } = require('../middleware/auth');
-const { AppError, ValidationError, NotFoundError } = require('../utils/errors');
+const { AppError, ValidationError } = require('../utils/errors');
 
 // Strict rate limit for OTP endpoints
 const otpLimiter = rateLimit({

@@ -103,7 +103,7 @@ The system automatically classifies your learning into five cognitive phases (Ex
 │  /analytics      AI Scorer          Error Handler        │
 │  /github         Certificate Gen    CORS / Helmet        │
 │  /capsule        Achievement Chk    Compression          │
-│  /leaderboard    Email (SMTP)                            │
+│  /leaderboard    Email (Brevo API)                       │
 └──────────────────────┬───────────────────────────────────┘
                        │
 ┌──────────────────────▼───────────────────────────────────┐
@@ -129,7 +129,7 @@ The system automatically classifies your learning into five cognitive phases (Ex
 | **pg** | ^8.11 | PostgreSQL client with connection pooling |
 | **jsonwebtoken** | ^9.0 | JWT access token generation & verification |
 | **bcryptjs** | ^2.4 | OTP hashing (bcrypt, cost factor 10) |
-| **nodemailer** | ^8.0 | SMTP email delivery for OTP |
+| **@getbrevo/brevo** | ^5.0 | Brevo transactional email delivery for OTP |
 | **openai** | ^6.25 | GPT-4o-mini for AI writing scoring |
 | **axios** | 1.13 | GitHub API HTTP client |
 | **helmet** | ^7.1 | HTTP security headers |
@@ -554,7 +554,7 @@ POST /api/auth/send-otp
   ├── Invalidate any existing OTPs for this email
   ├── Generate cryptographically-random 6-digit OTP via crypto.randomInt()
   ├── Hash OTP with bcrypt (cost factor 10) → store in otp_store
-  └── Send styled HTML email via Nodemailer (SMTP)
+  └── Send styled HTML email via Brevo Transactional API
 
 User enters OTP
        │
@@ -667,7 +667,7 @@ Skill Ledger 2/
 ├── backend/
 │   ├── server.js                  ← Express app entry, middleware chain
 │   ├── package.json
-│   ├── smtp-test.js               ← SMTP connectivity test script
+│   ├── brevo-test.js              ← Brevo email connectivity test script
 │   │
 │   ├── config/
 │   │   ├── db.js                  ← pg Pool setup, testConnection()
@@ -740,7 +740,7 @@ Skill Ledger 2/
         └── utils/
             ├── helpers.js         ← formatDuration, formatDate, SHA-256 client-side
             ├── hooks.js           ← useDebounce, useThrottle, useInView, useMousePosition
-            └── seedData.js        ← Demo user seed sessions
+            └── (no demo seed data file)
 ```
 
 ---
@@ -760,12 +760,10 @@ JWT_EXPIRES_IN=7d
 # OTP
 OTP_EXPIRY_MINUTES=10
 
-# SMTP (Email)
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=your@gmail.com
-SMTP_PASS=your-app-password
+# Brevo (Email)
+BREVO_API_KEY=xkeysib-your-brevo-api-key
+BREVO_SENDER_EMAIL=no-reply@your-domain.com
+BREVO_SENDER_NAME=DTCS Skill Ledger
 
 # App URLs
 APP_URL=https://skillledger.vercel.app
@@ -804,7 +802,7 @@ VITE_GITHUB_CLIENT_ID=your_github_client_id
 - **Node.js** 18+
 - **PostgreSQL** 14+
 - **npm** or **yarn**
-- A Gmail account (or other SMTP) for email OTP
+- A Brevo account with verified sender/domain for OTP email
 - OpenAI API key (optional — only needed for AI writing scoring)
 - GitHub OAuth App (optional — only needed for GitHub integration)
 
@@ -860,7 +858,7 @@ npm run preview # Preview production build
 
 ```bash
 cd backend
-node smtp-test.js
+node brevo-test.js
 ```
 
 ---
