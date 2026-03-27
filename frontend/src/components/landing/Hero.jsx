@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Lock, TrendingUp, Clock, Shield, Sparkles, ArrowRight, Zap, Users, BookOpen } from 'lucide-react'
 
 // ─── Interactive particle canvas (optimized) ─────────────────────────────────
@@ -65,7 +65,11 @@ const ParticleCanvas = () => {
       }
     }
 
-    const particleCount = Math.min(72, Math.floor((canvas.width * canvas.height) / 22000))
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const isMobile = window.innerWidth < 1024
+    const particleCount = prefersReducedMotion
+      ? 0
+      : Math.min(isMobile ? 26 : 48, Math.floor((canvas.width * canvas.height) / 32000))
     for (let i = 0; i < particleCount; i++) particles.push(new Particle())
 
     const connectParticles = () => {
@@ -93,7 +97,7 @@ const ParticleCanvas = () => {
       frameCount++
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       particles.forEach(p => { p.update(time); p.draw() })
-      if (frameCount % 2 === 0) connectParticles()
+      if (!isMobile && frameCount % 3 === 0) connectParticles()
       animationId = requestAnimationFrame(animate)
     }
     animate()
@@ -139,11 +143,6 @@ const CountUp = ({ end, suffix = '', duration = 2000 }) => {
 
 const Hero = ({ onGetStarted }) => {
   const containerRef = useRef(null)
-  const { scrollYProgress } = useScroll({ target: containerRef, offset: ["start start", "end start"] })
-  const smoothProgress = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.25 })
-  const y = useTransform(smoothProgress, [0, 1], [0, 180])
-  const opacity = useTransform(smoothProgress, [0, 0.72], [1, 0])
-  const scale = useTransform(smoothProgress, [0, 0.72], [1, 0.97])
 
   const statsData = [
     { value: 100, suffix: '%', label: 'Immutable', icon: Shield, color: 'text-emerald-400' },
@@ -194,7 +193,7 @@ const Hero = ({ onGetStarted }) => {
       </nav>
 
       {/* Hero Content */}
-      <motion.div style={{ y, opacity, scale }} className="relative z-10 container-custom px-6 pt-8 pb-8 will-change-transform">
+      <motion.div className="relative z-10 container-custom px-6 pt-8 pb-8">
         <div className="grid lg:grid-cols-2 gap-10 items-center">
           {/* Left Column */}
           <motion.div
@@ -387,7 +386,7 @@ const Hero = ({ onGetStarted }) => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 2.5 }}
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2"
+        className="relative z-10 mt-10 sm:mt-12 pb-2 flex flex-col items-center gap-2"
       >
         <span className="text-xs text-gray-500 uppercase tracking-widest">Scroll to explore</span>
         <motion.div

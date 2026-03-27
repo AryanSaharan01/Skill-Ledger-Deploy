@@ -18,7 +18,18 @@ router.get('/heatmap', authenticate, async (req, res, next) => {
     }
 
     const { rows } = await query(
-      `SELECT DATE(client_ts) AS date, COUNT(*) AS count
+      `SELECT DATE(client_ts) AS date,
+              COUNT(*) AS count,
+              json_agg(
+                json_build_object(
+                  'id', id,
+                  'topic', topic,
+                  'phase', phase,
+                  'durationSeconds', duration_seconds,
+                  'clientTs', client_ts
+                )
+                ORDER BY client_ts ASC
+              ) AS sessions
        FROM sessions
        WHERE user_id = $1 AND EXTRACT(YEAR FROM client_ts) = $2 ${skillFilter}
        GROUP BY DATE(client_ts)
@@ -29,7 +40,15 @@ router.get('/heatmap', authenticate, async (req, res, next) => {
     // Build 52-week grid (GitHub-style)
     const startDate = new Date(`${year}-01-01`);
     const endDate = new Date(`${year}-12-31`);
-    const dateMap = Object.fromEntries(rows.map(r => [r.date.toISOString().slice(0, 10), parseInt(r.count)]));
+    const dateMap = Object.fromEntries(
+      rows.map((r) => [
+        r.date.toISOString().slice(0, 10),
+        {
+          count: parseInt(r.count, 10),
+          sessions: Array.isArray(r.sessions) ? r.sessions : [],
+        },
+      ])
+    );
     const weeks = [];
     let current = new Date(startDate);
     // align to Monday
@@ -39,7 +58,12 @@ router.get('/heatmap', authenticate, async (req, res, next) => {
       const week = [];
       for (let d = 0; d < 7; d++) {
         const key = current.toISOString().slice(0, 10);
-        week.push({ date: key, count: dateMap[key] || 0 });
+        const day = dateMap[key];
+        week.push({
+          date: key,
+          count: day?.count || 0,
+          sessions: day?.sessions || [],
+        });
         current.setDate(current.getDate() + 1);
       }
       weeks.push(week);

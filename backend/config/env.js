@@ -14,6 +14,18 @@ required.forEach((key) => {
   }
 });
 
+const deploymentRecommended = [
+  'APP_URL',
+  'API_URL',
+  'GITHUB_REDIRECT_URI',
+];
+
+deploymentRecommended.forEach((key) => {
+  if (!process.env[key]) {
+    console.warn(`⚠️  Recommended env variable not set: ${key}`);
+  }
+});
+
 const appwriteVars = [
   'APPWRITE_ENDPOINT',
   'APPWRITE_PROJECT_ID',

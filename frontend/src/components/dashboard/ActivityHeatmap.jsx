@@ -1,227 +1,237 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Calendar, TrendingUp, Flame, Target } from 'lucide-react'
+import { Calendar, TrendingUp, Flame, Target, Activity } from 'lucide-react'
 import { formatDate } from '../../utils/helpers'
 
-const ActivityHeatmap = ({ data }) => {
-  const [hoveredDay, setHoveredDay] = useState(null)
+const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const WEEKS_TO_SHOW = 53
+
+const ActivityHeatmap = ({ data = [] }) => {
+  const [tooltip, setTooltip] = useState(null)
+
+  const weeks = useMemo(() => {
+    if (!Array.isArray(data) || data.length === 0) return []
+    return data.slice(-WEEKS_TO_SHOW)
+  }, [data])
+
+  const flatDays = useMemo(() => weeks.flat(), [weeks])
 
   const getColor = (count) => {
-    if (count === 0) return 'bg-white/5'
-    if (count === 1) return 'bg-emerald-500/30'
-    if (count === 2) return 'bg-emerald-500/50'
-    if (count === 3) return 'bg-emerald-500/70'
-    if (count >= 4) return 'bg-emerald-500'
-    return 'bg-white/5'
+    if (count === 0) return 'bg-white/10 border border-white/10'
+    if (count === 1) return 'bg-emerald-500/35 border border-emerald-400/20'
+    if (count === 2) return 'bg-emerald-500/55 border border-emerald-300/20'
+    if (count === 3) return 'bg-emerald-500/75 border border-emerald-300/20'
+    return 'bg-emerald-400 border border-emerald-300/20'
   }
 
-  const getTotalSessions = () => {
-    return data.reduce((total, week) => 
-      total + week.reduce((weekTotal, day) => weekTotal + day.count, 0), 0
-    )
-  }
+  const getTotalSessions = () => flatDays.reduce((total, day) => total + (day?.count || 0), 0)
 
-  const getStreak = () => {
+  const getCurrentStreak = () => {
     let streak = 0
-    const allDays = data.flat().reverse()
-    for (const day of allDays) {
-      if (day.count > 0) streak++
+    const reversed = [...flatDays].reverse()
+    for (const day of reversed) {
+      if ((day?.count || 0) > 0) streak++
       else break
     }
     return streak
   }
 
-  const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
   const getBestStreak = () => {
     let maxStreak = 0
     let currentStreak = 0
-    const allDays = data.flat()
-    for (const day of allDays) {
-      if (day.count > 0) {
+
+    for (const day of flatDays) {
+      if ((day?.count || 0) > 0) {
         currentStreak++
         maxStreak = Math.max(maxStreak, currentStreak)
       } else {
         currentStreak = 0
       }
     }
+
     return maxStreak
   }
 
+  const activeDays = flatDays.filter((day) => (day?.count || 0) > 0).length
+  const maxSessionsInDay = flatDays.length > 0 ? Math.max(...flatDays.map((day) => day?.count || 0)) : 0
+  const consistency = flatDays.length > 0 ? Math.round((activeDays / flatDays.length) * 100) : 0
+
+  const monthLabels = useMemo(() => {
+    return weeks.map((week, index) => {
+      const date = week?.[0]?.date ? new Date(week[0].date) : null
+      if (!date || Number.isNaN(date.getTime())) return { index, label: '' }
+      return {
+        index,
+        label: date.getDate() <= 7 ? MONTHS[date.getMonth()] : '',
+      }
+    })
+  }, [weeks])
+
   return (
     <div className="space-y-6">
-      {/* Stats */}
       <div className="grid md:grid-cols-4 gap-4">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="stat-card rounded-2xl p-6"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-gray-400 text-sm">Total Sessions</span>
-            <Calendar className="w-5 h-5 text-blue-400" />
-          </div>
-          <div className="text-3xl font-bold text-white">{getTotalSessions()}</div>
-          <div className="text-xs text-gray-500">Last 13 weeks</div>
-        </motion.div>
-
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="stat-card rounded-2xl p-6 border-orange-500/15"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-gray-300 text-sm font-medium">Current Streak</span>
-            <Flame className="w-5 h-5 text-orange-400" />
-          </div>
-          <div className="text-3xl font-bold text-orange-400">{getStreak()}</div>
-          <div className="text-xs text-gray-400">Days in a row 🔥</div>
-        </motion.div>
-
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="stat-card rounded-2xl p-6"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-gray-400 text-sm">Best Streak</span>
-            <Target className="w-5 h-5 text-purple-400" />
-          </div>
-          <div className="text-3xl font-bold text-white">{getBestStreak()}</div>
-          <div className="text-xs text-gray-500">Personal best</div>
-        </motion.div>
-
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="stat-card rounded-2xl p-6"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-gray-400 text-sm">Avg per Week</span>
-            <TrendingUp className="w-5 h-5 text-emerald-400" />
-          </div>
-          <div className="text-3xl font-bold text-white">
-            {Math.round(getTotalSessions() / 13)}
-          </div>
-          <div className="text-xs text-gray-500">Sessions</div>
-        </motion.div>
+        {[
+          {
+            title: 'Total Sessions',
+            value: getTotalSessions(),
+            hint: 'This year',
+            icon: Calendar,
+            color: 'text-sky-300',
+          },
+          {
+            title: 'Current Streak',
+            value: getCurrentStreak(),
+            hint: 'Consecutive days',
+            icon: Flame,
+            color: 'text-orange-300',
+          },
+          {
+            title: 'Best Streak',
+            value: getBestStreak(),
+            hint: 'Personal best',
+            icon: Target,
+            color: 'text-purple-300',
+          },
+          {
+            title: 'Weekly Avg',
+            value: Math.round(getTotalSessions() / (weeks.length || 1)),
+            hint: 'Sessions per week',
+            icon: TrendingUp,
+            color: 'text-emerald-300',
+          },
+        ].map((item, index) => (
+          <motion.div
+            key={item.title}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.05 }}
+            className="rounded-2xl border border-white/10 bg-white/[0.04] p-5"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-gray-300 text-sm">{item.title}</span>
+              <item.icon className={`w-5 h-5 ${item.color}`} />
+            </div>
+            <div className="text-3xl font-bold text-white">{item.value}</div>
+            <div className="text-xs text-gray-500 mt-1">{item.hint}</div>
+          </motion.div>
+        ))}
       </div>
 
-      {/* Horizontal Heatmap */}
-      <div className="glass-card glass-glow rounded-2xl p-6">
-        <h3 className="text-xl font-bold text-white mb-6 flex items-center justify-between">
-          <span>Activity Heatmap - Last 13 Weeks</span>
-          <div className="flex items-center space-x-2">
+      <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:p-6 overflow-visible">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+          <h3 className="text-xl font-bold text-white inline-flex items-center gap-2">
+            <Activity className="w-5 h-5 text-primary-300" />
+            Activity Heatmap - Full Year
+          </h3>
+          <div className="flex items-center gap-2">
             <span className="text-xs text-gray-500">Less</span>
-            {[0, 1, 2, 3, 4].map(level => (
-              <div key={level} className={`w-3 h-3 ${getColor(level)} rounded-sm`} />
+            {[0, 1, 2, 3, 4].map((level) => (
+              <div key={level} className={`w-3 h-3 rounded-[4px] ${getColor(level)}`} />
             ))}
             <span className="text-xs text-gray-500">More</span>
           </div>
-        </h3>
-        
-        <div className="overflow-x-auto pb-4">
-          <div className="inline-flex flex-col min-w-full">
-            {/* Week days on left */}
-            <div className="flex">
-              <div className="w-16 flex-shrink-0" />
-              {/* Month labels */}
-              <div className="flex-1 flex mb-2">
-                {data.map((week, weekIndex) => {
-                  if (week[0]) {
-                    const date = new Date(week[0].date)
-                    const isFirstOfMonth = date.getDate() <= 7
-                    return (
-                      <div key={weekIndex} className="flex-1 min-w-[12px]">
-                        {isFirstOfMonth && (
-                          <span className="text-xs text-gray-500 font-medium">
-                            {months[date.getMonth()]}
-                          </span>
-                        )}
-                      </div>
-                    )
-                  }
-                  return <div key={weekIndex} className="flex-1 min-w-[12px]" />
-                })}
-              </div>
-            </div>
-
-            {/* Heatmap grid - Horizontal */}
-            {weekDays.map((dayName, dayIndex) => (
-              <div key={dayName} className="flex items-center mb-1">
-                <div className="w-16 text-xs text-gray-400 font-medium flex-shrink-0">
-                  {dayName}
-                </div>
-                <div className="flex space-x-1 flex-1">
-                  {data.map((week, weekIndex) => {
-                    const day = week[dayIndex]
-                    return day ? (
-                      <motion.div
-                        key={`${weekIndex}-${dayIndex}`}
-                        whileHover={{ scale: 1.5, zIndex: 10 }}
-                        onMouseEnter={() => setHoveredDay(day)}
-                        onMouseLeave={() => setHoveredDay(null)}
-                        className={`w-3 h-3 ${getColor(day.count)} rounded-sm cursor-pointer transition-all duration-200 relative`}
-                      >
-                        {hoveredDay === day && (
-                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 z-20 pointer-events-none">
-                            <div className="bg-gray-900/95 backdrop-blur-md text-white text-xs rounded-xl px-3 py-2 whitespace-nowrap shadow-2xl shadow-black/40 border border-white/10">
-                              <div className="font-semibold">{formatDate(day.date)}</div>
-                              <div className="text-emerald-300">{day.count} session{day.count !== 1 ? 's' : ''}</div>
-                              {day.sessions && day.sessions.length > 0 && (
-                                <div className="mt-1 pt-1 border-t border-gray-700">
-                                  <div className="text-gray-300 text-xs">
-                                    {day.sessions.slice(0, 2).map(s => s.topic).join(', ')}
-                                    {day.sessions.length > 2 && '...'}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </motion.div>
-                    ) : (
-                      <div key={`${weekIndex}-${dayIndex}`} className="w-3 h-3 bg-white/5 rounded-sm" />
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
 
-        {/* Additional insights */}
-        <div className="mt-6 pt-6 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-          <div>
-            <div className="text-2xl font-bold text-blue-400">
-              {data.flat().filter(d => d.count > 0).length}
+        {weeks.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/20 bg-white/[0.02] p-8 text-center text-gray-400 text-sm">
+            No activity data yet for this skill.
+          </div>
+        ) : (
+          <div className="w-full">
+            <div className="grid" style={{ gridTemplateColumns: `64px repeat(${weeks.length}, minmax(0, 1fr))`, gap: '6px 6px' }}>
+              <div />
+              {monthLabels.map(({ index, label }) => (
+                <div key={`month-${index}`} className="text-[10px] sm:text-xs text-gray-500 font-medium leading-none h-4">
+                  {label}
+                </div>
+              ))}
+
+              {WEEK_DAYS.map((dayName, dayIndex) => (
+                <React.Fragment key={dayName}>
+                  <div className="text-xs text-gray-400 font-medium h-3 flex items-center">{dayName}</div>
+                  {weeks.map((week, weekIndex) => {
+                    const day = week?.[dayIndex]
+                    const count = day?.count || 0
+
+                    return (
+                      <button
+                        key={`${weekIndex}-${dayIndex}`}
+                        onMouseEnter={(event) => {
+                          if (!day) return
+                          const rect = event.currentTarget.getBoundingClientRect()
+                          setTooltip({
+                            day,
+                            x: rect.left + rect.width / 2,
+                            y: rect.top,
+                          })
+                        }}
+                        onMouseMove={(event) => {
+                          if (!day) return
+                          const rect = event.currentTarget.getBoundingClientRect()
+                          setTooltip({
+                            day,
+                            x: rect.left + rect.width / 2,
+                            y: rect.top,
+                          })
+                        }}
+                        onMouseLeave={() => setTooltip(null)}
+                        className={`h-3 sm:h-3.5 rounded-[4px] transition-transform duration-150 hover:scale-125 ${getColor(count)}`}
+                        aria-label={day ? `${formatDate(day.date)} ${count} sessions` : 'No data'}
+                        type="button"
+                      />
+                    )
+                  })}
+                </React.Fragment>
+              ))}
             </div>
+          </div>
+        )}
+
+        <div className="mt-6 pt-5 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+          <div>
+            <div className="text-2xl font-bold text-blue-300">{activeDays}</div>
             <div className="text-xs text-gray-500">Active Days</div>
           </div>
           <div>
-            <div className="text-2xl font-bold text-emerald-400">
-              {Math.round((data.flat().filter(d => d.count > 0).length / (13 * 7)) * 100)}%
-            </div>
+            <div className="text-2xl font-bold text-emerald-300">{consistency}%</div>
             <div className="text-xs text-gray-500">Consistency</div>
           </div>
           <div>
-            <div className="text-2xl font-bold text-purple-400">
-              {Math.max(...data.flat().map(d => d.count))}
-            </div>
+            <div className="text-2xl font-bold text-purple-300">{maxSessionsInDay}</div>
             <div className="text-xs text-gray-500">Max in a Day</div>
           </div>
           <div>
-            <div className="text-2xl font-bold text-orange-400">
-              {data.flat().filter(d => d.count >= 2).length}
-            </div>
+            <div className="text-2xl font-bold text-orange-300">{flatDays.filter((day) => (day?.count || 0) >= 2).length}</div>
             <div className="text-xs text-gray-500">Multi-session Days</div>
           </div>
         </div>
       </div>
+
+      {tooltip?.day && (
+        <div
+          className="fixed z-[120] pointer-events-none"
+          style={{
+            left: tooltip.x,
+            top: tooltip.y - 12,
+            transform: 'translate(-50%, -100%)',
+          }}
+        >
+          <div className="bg-[#0f1120]/95 backdrop-blur-md text-white text-xs rounded-xl px-3 py-2 shadow-2xl shadow-black/40 border border-white/10">
+            <div className="font-semibold">{formatDate(tooltip.day.date)}</div>
+            <div className="text-emerald-300">{tooltip.day.count} session{tooltip.day.count !== 1 ? 's' : ''}</div>
+            {tooltip.day.sessions?.length > 0 && (
+              <div className="mt-1 pt-1 border-t border-white/10 text-gray-200 max-w-[300px] whitespace-normal">
+                {tooltip.day.sessions.map((session, index) => (
+                  <div key={session.id || `${session.topic || 'session'}-${index}`} className="leading-snug">
+                    {index + 1}. {session.topic || 'Session logged'}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
