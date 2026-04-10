@@ -10,7 +10,7 @@ const { query } = require("../config/db");
 let openai;
 let nextRequestAt = 0;
 
-const MODEL_NAME = process.env.OPENROUTER_MODEL || "openai/gpt-oss-120b:free";
+const MODEL_NAME = process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini";
 const parsedInterval = parseInt(process.env.AI_MIN_INTERVAL_MS || "", 10);
 const defaultIntervalForModel = MODEL_NAME.includes(":free") ? 8000 : 2500;
 const REQUEST_MIN_INTERVAL_MS = Number.isFinite(parsedInterval) && parsedInterval > 0

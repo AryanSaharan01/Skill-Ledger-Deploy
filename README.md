@@ -13,6 +13,7 @@ A full-stack web application that helps learners track, verify, and share their 
 - [Key Features](#-key-features)
 - [Architecture](#-architecture)
 - [Tech Stack](#-tech-stack)
+- [End-to-End Project Flow](#-end-to-end-project-flow)
 - [Core Concepts & Algorithms](#-core-concepts--algorithms)
   - [Blockchain-Inspired Hashing Chain](#1-blockchain-inspired-hashing-chain)
   - [Multi-Signal Learning Phase Detection](#2-multi-signal-learning-phase-detection)
@@ -38,9 +39,16 @@ A full-stack web application that helps learners track, verify, and share their 
 
 ## 🌟 Overview
 
-DTCS Skill Ledger transforms how learners document their progress. Instead of just a portfolio or a to-do list, it creates a **tamper-evident, time-stamped ledger** of every practice session. Each session is cryptographically linked to the previous one — forming an immutable chain of evidence that proves genuine, consistent learning over time.
+DTCS Skill Ledger transforms how learners document their progress. Instead of just a portfolio or a to-do list, it creates a **tamper-evident, time-stamped ledger** of every practice session. Each session is cryptographically linked to the previous one, forming an immutable chain of evidence that proves genuine, consistent learning over time.
 
-The system automatically classifies your learning into five cognitive phases (Exposure → Proficiency), calculates a multi-dimensional skill score, uses OpenAI to critique your writing, and lets you export a shareable **digital capsule** or a verifiable **LinkedIn certificate**.
+The system automatically classifies your learning into five cognitive phases (Exposure to Proficiency), calculates a multi-dimensional skill score, uses an OpenRouter-compatible LLM pipeline to critique writing sessions, and lets you export a shareable **digital capsule** or a verifiable **LinkedIn certificate**.
+
+In production, the app is designed for a split-cloud setup:
+- **Frontend** on Vercel
+- **Backend API** on Render
+- **PostgreSQL** on Supabase
+
+This separation keeps deployment simple while preserving clear responsibility boundaries between UI, business logic, and persistent storage.
 
 ---
 
@@ -59,7 +67,7 @@ The system automatically classifies your learning into five cognitive phases (Ex
 |---|---|
 | 🔐 **OTP Authentication** | Passwordless email login via 6-digit OTP with bcrypt hashing |
 | 🔗 **Hashing Chain** | Every session linked via SHA-256 chain — tamper-proof learning proof |
-| 🤖 **AI Session Scoring** | GPT-4o-mini evaluates writing sessions on 5 dimensions |
+| 🤖 **AI Session Scoring** | OpenRouter-compatible LLM scoring for writing sessions on 5 dimensions |
 | 📊 **Skill Score Engine** | 7-component weighted score (consistency, depth, proof, etc.) |
 | 🧠 **Phase Detection** | 6-signal algorithm auto-detects learning phase (Exposure → Proficiency) |
 | 🔥 **Streak Tracking** | Day-level streak calculation with longest streak history |
@@ -89,7 +97,7 @@ The system automatically classifies your learning into five cognitive phases (Ex
 │  Leaderboard      Score Breakdown                        │
 │  Heatmap          GitHub Panel                           │
 └──────────────────────┬───────────────────────────────────┘
-                       │ REST API (axios + JWT Bearer)
+                       │ REST API (fetch + JWT Bearer)
                        │
 ┌──────────────────────▼───────────────────────────────────┐
 │                        BACKEND                           │
@@ -130,7 +138,7 @@ The system automatically classifies your learning into five cognitive phases (Ex
 | **jsonwebtoken** | ^9.0 | JWT access token generation & verification |
 | **bcryptjs** | ^2.4 | OTP hashing (bcrypt, cost factor 10) |
 | **@getbrevo/brevo** | ^5.0 | Brevo transactional email delivery for OTP |
-| **openai** | ^6.25 | GPT-4o-mini for AI writing scoring |
+| **openai** | ^6.25 | OpenRouter-compatible chat completions client |
 | **axios** | 1.13 | GitHub API HTTP client |
 | **helmet** | ^7.1 | HTTP security headers |
 | **cors** | ^2.8 | Cross-Origin Resource Sharing |
@@ -160,6 +168,24 @@ The system automatically classifies your learning into five cognitive phases (Ex
 | **axios** | ^1.13 | HTTP client |
 | **crypto-js** | ^4.2 | Client-side SHA-256 hashing (proof chain) |
 | **PostCSS + Autoprefixer** | latest | CSS processing |
+
+---
+
+## 🔄 End-to-End Project Flow
+
+This is the practical data flow your project follows in production:
+
+1. User enters email on the frontend and requests OTP.
+2. Backend creates a hashed OTP record in `otp_store`, sends email via Brevo, and rate-limits requests.
+3. User verifies OTP; backend returns JWT and frontend stores it in localStorage.
+4. User creates skills and logs sessions; each session is hash-linked (`content_hash`, `entry_hash`, `prev_hash`) before commit.
+5. Backend updates XP, phase, score, streak, and achievements inside the same transactional pipeline.
+6. For writing skills, AI scoring runs asynchronously and stores `ai_score` JSON into `sessions`.
+7. Analytics routes aggregate data into score breakdown and full-year heatmap for dashboard rendering.
+8. Optional GitHub OAuth links account and selected repos for proof-of-work attachment.
+9. Capsule/Certificate routes generate public, verifiable share links and certificate assets.
+
+Because frontend, backend, and database are deployed separately (Vercel, Render, Supabase), environment variables are the main integration layer between each stage.
 
 ---
 
@@ -280,7 +306,7 @@ The streak is **per-skill** (not global), so a learner has individual streaks fo
 
 ### 5. AI Writing Scorer
 
-For sessions categorized under **writing** skills, the system sends the notes to **GPT-4o-mini** for structured evaluation.
+For sessions categorized under **writing** skills, the system sends notes to an **OpenRouter-compatible model** for structured evaluation.
 
 **5 dimensions, each 0–20 points (total 0–100):**
 
@@ -295,12 +321,13 @@ For sessions categorized under **writing** skills, the system sends the notes to
 **Optimizations:**
 - Notes under 15 words are skipped (not worth scoring)
 - Notes truncated to 2,000 characters before sending
-- `response_format: { type: "json_object" }` → structured JSON output, no parsing guesswork
+- Model output is parsed as JSON with resilient fallback parsing (`parseModelJson`)
 - `temperature: 0.2` → deterministic, consistent scores
-- `max_tokens: 250` → minimal cost (~$0.0002 per session with gpt-4o-mini)
+- `max_tokens: 250` → controlled response size and cost
 - All dimension scores clamped to `[0, 20]` before storage
 - Results stored as `JSONB` in PostgreSQL `sessions.ai_score` column
-- Batch scoring endpoint available for retroactive scoring of unscored sessions
+- Automatic retry with exponential backoff on 429/rate-limit responses
+- Batch scorer available for retroactive scoring of unscored sessions
 
 ---
 
@@ -357,8 +384,8 @@ github_connections — user_id FK (unique), github_login, access_token, repos JS
 | `POST` | `/send-otp` | Public | Send 6-digit OTP to email (rate: 5/15min) |
 | `POST` | `/verify-otp` | Public | Verify OTP → returns JWT token |
 | `GET` | `/me` | JWT | Get current user profile |
-| `PUT` | `/profile` | JWT | Update display name, username, bio |
-| `POST` | `/github/oauth` | JWT | Complete GitHub OAuth → link account |
+| `GET` | `/github` | Public (state token) | Start GitHub OAuth redirect flow |
+| `GET` | `/github/callback` | Public (state token) | Complete OAuth callback and link account |
 
 ### Skills — `/api/skills`
 
@@ -377,7 +404,7 @@ github_connections — user_id FK (unique), github_login, access_token, repos JS
 | `GET` | `/` | JWT | Paginated session list (skillId filter, page, limit) |
 | `POST` | `/` | JWT | Log a new session (triggers chain + XP + phase + streak + achievements) |
 | `GET` | `/:id` | JWT | Get session with proof-of-work |
-| `POST` | `/:id/proof` | JWT | Attach proof-of-work (GitHub file or upload) |
+| `POST` | `/upload-proof` | JWT | Upload non-coding proof file to Appwrite |
 
 ### Analytics — `/api/analytics`
 
@@ -394,7 +421,8 @@ github_connections — user_id FK (unique), github_login, access_token, repos JS
 | `GET` | `/repos` | JWT | Fetch all repos from GitHub API (cached) |
 | `GET` | `/selected-repos` | JWT | Get user's chosen repos |
 | `PATCH` | `/selected-repos` | JWT | Update selected repos |
-| `GET` | `/files/:owner/:repo` | JWT | Browse repo file tree |
+| `GET` | `/tree/:owner/:repo` | JWT | Browse full repo tree |
+| `GET` | `/file/:owner/:repo?path=...` | JWT | Read one repo file content |
 | `DELETE` | `/disconnect` | JWT | Unlink GitHub account |
 
 ### Capsule — `/api/capsule`
@@ -441,17 +469,16 @@ components/
 ├── common/
 │   └── ScrollToTop.jsx      — Route-change scroll reset
 ├── dashboard/
-│   ├── SkillCard.jsx         — Skill card with score ring + phase badge
+│   ├── SkillCard.jsx         — Skill selector card with score + stats
 │   ├── SessionLogger.jsx     — Multi-step session logging form
 │   ├── Timeline.jsx          — Virtualized session list (react-virtual)
-│   ├── ActivityHeatmap.jsx   — 52-week GitHub-style heatmap
+│   ├── ActivityHeatmap.jsx   — Full-year (52/53 week) GitHub-style heatmap
 │   ├── ScoreBreakdown.jsx    — 7-component score with Recharts radar
 │   ├── CapsuleExport.jsx     — Generate + manage capsule links
-│   ├── ProofOfWork.jsx       — GitHub file selector / file upload
 │   ├── GitHubConnect.jsx     — GitHub OAuth flow + repo selection
 │   ├── SessionDetail.jsx     — Single session view with chain info
 │   ├── AddSkillModal.jsx     — Create new skill form
-│   └── Sidebar.jsx           — Nav sidebar (desktop)
+│   └── Sidebar.jsx           — Legacy dashboard nav component
 └── landing/
     ├── Hero.jsx              — Animated hero with particle canvas + typing text
     ├── Features.jsx          — Feature grid with scroll animations
@@ -579,13 +606,13 @@ Protected routes → authenticate middleware
 
 ## 🐙 GitHub Integration
 
-1. **OAuth Flow** — Frontend redirects to GitHub's OAuth authorize URL. After approval, GitHub redirects back with a `code`. The frontend sends this code to `POST /api/auth/github/oauth`, which exchanges it for an access token via the GitHub API.
+1. **OAuth Flow** — Frontend opens `GET /api/auth/github?token=<jwt>`. Backend redirects to GitHub OAuth, and GitHub returns to `GET /api/auth/github/callback` where the backend exchanges `code` for access token and links the account.
 
 2. **Repository Caching** — `GET /api/github/repos` fetches up to 100 repos from `GET https://api.github.com/user/repos` and caches them in the `github_connections.repos` JSONB column to minimize GitHub API calls.
 
 3. **Repo Selection** — Users can select specific repos to link to each skill. Selected repos are stored in `github_connections.selected_repos`.
 
-4. **Proof-of-Work** — When logging a session, users can browse the file tree of any linked repo (`GET /api/github/files/:owner/:repo`) and attach specific files as evidence of their work. Each attached file is recorded in the `proof_of_work` table.
+4. **Proof-of-Work** — When logging a session, users can browse the file tree of linked repos (`GET /api/github/tree/:owner/:repo`) and fetch file contents (`GET /api/github/file/:owner/:repo?path=...`) before attaching proof metadata. Each attached file is recorded in `proof_of_work`.
 
 5. **Rate Limiting** — GitHub API calls are protected by a per-user rate limiter (30 requests per minute) to avoid hitting GitHub's API limits.
 
@@ -602,7 +629,7 @@ POST /api/capsule/generate
   ├── Generate 32-byte random hex token (crypto.randomBytes)
   ├── Snapshot: total_sessions, total_hours, score at time of generation
   ├── Store with 30-day expiry (configurable via CAPSULE_TOKEN_EXPIRY_DAYS)
-  └── Return public URL: https://skillledger.vercel.app/capsule/:token
+  └── Return public URL: {APP_URL}/capsule/:token
 
 GET /api/capsule/:token  (public, no auth)
   ├── Fetch capsule + linked skill + user data
@@ -698,7 +725,7 @@ Skill Ledger 2/
 │   │   └── users.js               ← User profile updates
 │   │
 │   ├── services/
-│   │   ├── ai.service.js          ← OpenAI writing scorer
+│   │   ├── ai.service.js          ← OpenRouter-compatible writing scorer
 │   │   ├── xp.service.js          ← XP calculation + 7-component score
 │   │   ├── phase.service.js       ← 6-signal phase detection
 │   │   ├── streak.service.js      ← Day-level streak calculation
@@ -725,7 +752,7 @@ Skill Ledger 2/
         │
         ├── pages/
         │   ├── Landing.jsx        ← Marketing page (lazy loads sections)
-        │   ├── Dashboard.jsx      ← Main app shell (764 lines)
+        │   ├── Dashboard.jsx      ← Main app shell and analytics tabs
         │   └── CapsuleView.jsx    ← Public capsule display
         │
         ├── components/
@@ -735,7 +762,7 @@ Skill Ledger 2/
         │   └── landing/           ← Hero, Features, HowItWorks, etc.
         │
         ├── services/
-        │   └── api.js             ← All API calls + demo seed data
+        │   └── api.js             ← All API calls + auth token handling
         │
         └── utils/
             ├── helpers.js         ← formatDuration, formatDate, SHA-256 client-side
@@ -766,16 +793,23 @@ BREVO_SENDER_EMAIL=no-reply@your-domain.com
 BREVO_SENDER_NAME=DTCS Skill Ledger
 
 # App URLs
-APP_URL=https://skillledger.vercel.app
-API_URL=https://your-backend.railway.app
+APP_URL=https://your-frontend.vercel.app
+FRONTEND_URL=https://your-frontend.vercel.app
+API_URL=https://your-backend.onrender.com
+CORS_ORIGINS=https://your-frontend.vercel.app
 
 # GitHub OAuth
 GITHUB_CLIENT_ID=your_github_client_id
 GITHUB_CLIENT_SECRET=your_github_client_secret
 
-# OpenAI
-OPENAI_API_KEY=sk-...
-AI_MODEL=gpt-4o-mini
+# AI (OpenRouter-compatible)
+OPENROUTER_API_KEY=sk-or-v1-...
+OPENROUTER_MODEL=openai/gpt-oss-120b:free
+AI_MIN_INTERVAL_MS=8000
+AI_MAX_RETRIES=3
+
+# GitHub OAuth callback (Render backend)
+GITHUB_REDIRECT_URI=https://your-backend.onrender.com/api/auth/github/callback
 
 # Capsule
 CAPSULE_TOKEN_EXPIRY_DAYS=30
@@ -789,7 +823,7 @@ NODE_ENV=production
 ### Frontend (`.env`)
 
 ```env
-VITE_API_URL=https://your-backend.railway.app/api
+VITE_API_URL=https://your-backend.onrender.com
 VITE_GITHUB_CLIENT_ID=your_github_client_id
 ```
 
@@ -803,7 +837,7 @@ VITE_GITHUB_CLIENT_ID=your_github_client_id
 - **PostgreSQL** 14+
 - **npm** or **yarn**
 - A Brevo account with verified sender/domain for OTP email
-- OpenAI API key (optional — only needed for AI writing scoring)
+- OpenRouter (or compatible) API key (optional — only needed for AI writing scoring)
 - GitHub OAuth App (optional — only needed for GitHub integration)
 
 ### 1. Clone the Repository
@@ -875,7 +909,7 @@ node brevo-test.js
 | **Input Validation** | `express-validator` on all POST/PUT endpoints |
 | **Password-free** | No passwords stored — OTP-only authentication |
 | **Token Expiry** | JWT configurable expiry; OTPs expire in 10 minutes |
-| **HTTPS** | Enforced via deployment platform (Vercel/Railway) |
+| **HTTPS** | Enforced via deployment platform (Vercel/Render) |
 | **Secrets** | All secrets in `.env`, never committed; `config/env.js` warns on missing vars |
 | **File Uploads** | `multer` + `sharp` for image validation; type and size restricted |
 
